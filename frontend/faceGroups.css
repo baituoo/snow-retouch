@@ -1,0 +1,37 @@
+dialog.face-groups[open]{display:flex;flex-direction:column;overflow:hidden;width:min(876px,95vw);height:min(590px,93dvh)}
+.face-groups>header,.face-groups>footer{flex:none}
+.face-groups .groups-main{display:grid;grid-template-columns:minmax(0,1fr) 284px;flex:1;min-height:0}
+.groups-preview{background:#111;display:grid;grid-template-rows:minmax(0,1fr) 42px;min-height:0;padding:12px 12px 0}
+.groups-photo{display:block;min-width:0;min-height:0;height:100%;width:100%;touch-action:none;cursor:pointer}
+.groups-photo:disabled{opacity:1;cursor:default}
+.groups-photo img{object-fit:contain;width:100%;height:100%}
+.groups-status{font-size:12px;color:var(--normal);padding:0 0 0 5px;gap:6px}
+.groups-status .compare-group{touch-action:none}
+.groups-sidebar{overflow:auto;padding:18px 16px 20px;min-height:0}
+.groups-sidebar h3{gap:7px;font-size:14px}
+.groups-sidebar .hint{line-height:1.7;margin-top:10px}
+.group-list{margin:13px 0;display:grid;gap:6px}
+.group-person{background:var(--pill);gap:6px;padding:6px 9px 6px 6px;border-radius:7px;border:1px solid transparent}
+.group-person.selected{border-color:#777;background:#373737}
+.group-person button{flex:1;gap:10px;min-height:44px;font-size:13px}
+.group-person .dark-select{height:33px;width:98px;max-width:48%;border:1px solid #555;border-radius:5px;background:#292929}
+.group-deltas{display:grid;gap:7px;border-top:1px solid var(--edge);padding-top:13px}
+.group-deltas .row{font-size:12px;color:var(--normal);gap:7px;font-variant-numeric:tabular-nums}
+.group-deltas .row:first-child{margin-bottom:3px;color:var(--text);font-size:13px}
+.group-deltas b{color:var(--accent);font-weight:500;min-width:24px;text-align:right}
+.face-groups>footer .btn{height:32px}
+.face-groups>footer .btn:first-child{background:none;padding:0;justify-content:start}
+@media(max-width:720px){
+  dialog.face-groups[open]{height:94dvh;width:min(96vw,540px)}
+  .face-groups .groups-main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(115px,1.1fr) minmax(94px,1fr);overflow:auto}
+  .groups-sidebar{padding:12px 16px}
+  .groups-preview{padding:6px 8px 0;grid-template-rows:minmax(0,1fr) 36px}
+  .face-groups>footer{gap:6px;padding:10px 14px}
+  .face-groups>footer .btn{min-width:62px}
+}
+@media(max-height:480px){
+  .face-groups>header,.face-groups>footer{padding-block:6px}
+  .groups-sidebar .hint{margin-top:4px}
+  .groups-sidebar{padding-block:8px}
+  .group-list{margin:6px 0}
+}

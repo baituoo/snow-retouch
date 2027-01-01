@@ -1,0 +1,38 @@
+Snow Retouch local inference models
+
+The editor runs these third-party models locally. See Apache-2.0.txt,
+Selections.txt and YuNet.txt for license terms, attribution and additional
+model sources. No PixCake executable, engine, or model weights are included.
+
+MediaPipe Tasks, Google / MediaPipe authors (Apache License 2.0)
+https://github.com/google-ai-edge/mediapipe
+https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker
+https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker
+https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker
+https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter
+face.task       Face Landmarker
+pose.task       Pose Landmarker, full
+hand.task       Hand Landmarker
+segment.tflite  Selfie Multiclass
+
+MODNet, Zhang et al. (Apache License 2.0)
+https://github.com/ZHKKKe/MODNet
+matte.onnx      Portrait matting, ONNX distribution
+
+YuNet, Shiqi Yu and contributors (see YuNet.txt)
+https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
+yunet.onnx      Face detection
+
+IIC / ModelScope, Alibaba, Inc. (Apache License 2.0)
+https://www.modelscope.cn/models/iic/cv_unet_skin-retouching
+https://github.com/modelscope/modelscope
+The Snow Retouch project converted the following two networks to ONNX
+using tools/convert.py. Training-only branches were removed. Both networks
+have a dynamic input shape. The source checkpoint digests are:
+skin.onnx   pytorch_model.pt, generator
+760d0c0b95c4e0a692165677fe2b82dbdf8fbbd4a3780ca966599c627b082993
+spots.onnx  joint_20210926.pth, detection_net
+c9e1388b19d9334c90db08308c86de208f535920ee381ae8a9cb63484a78351a
+
+Additional selection models, including modified files and links to the
+original sources, are listed in Selections.txt.

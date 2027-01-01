@@ -1,0 +1,96 @@
+/* Snapped windows keep the photo usable and leave a real draggable title area. */
+.viewport,.reference-frame,.layer-box,.crop-grid,.guide,.divider{touch-action:none}
+/* With 1000+ DIP available, retain the 248 × 72 chart and the
+   280 DIP editor seen in the full-size color and mask panels. */
+@media(min-width:1000px){
+  .studio{--side:280px;--rail:48px}
+  .studio.with-labels{--rail:64px}
+}
+@media(min-width:1000px) and (min-height:890px){
+  .studio.with-labels .rail-item{height:56px;font-size:12px}
+  .studio.with-labels .rail-item i{width:32px;height:32px}
+  .studio.with-labels .rail-item.separated{margin-top:22px}
+  .studio.with-labels .rail-item.separated:before{top:-14px;width:32px}
+}
+@media(max-width:1050px){
+  .studio .project-label{max-width:11vw}
+  .studio .top-pages{left:46%}
+  .studio .titlebar,.studio .top-actions{gap:5px}
+  .studio .top-pages .btn{min-width:66px;padding:0 5px}
+}
+@media(max-width:930px){
+  .project-label,.save-state{display:none}
+  .studio .top-pages{left:43%}
+  .studio .top-pages .btn{min-width:60px;font-size:13px;gap:5px}
+  .viewer>.presets.floating{position:absolute;top:0;right:0;bottom:0;z-index:6;width:196px;box-shadow:0 3px 18px #0009}
+  .adjustments .panel-title{height:40px;padding:0 8px}
+  .film-head .marks{display:none}
+  .people-grid{gap:5px 4px}
+  .nav-tabs .tabs{gap:17px}
+  .window-controls .btn.icon{width:32px}
+}
+@media(max-width:780px){
+  .studio .top-pages{left:39%}
+  .studio .top-pages .btn{min-width:53px;font-size:12px}
+  .studio .top-actions>.btn.primary{min-width:51px;padding:0 8px}
+  .studio .titlebar{padding-left:4px}
+  .studio .titlebar .button-group .btn.icon{width:27px}
+  .studio .window-controls{margin-left:0}
+  .studio .window-controls .btn.icon{width:30px}
+  .studio .top-actions{gap:4px}
+}
+@media(max-width:719px){
+  .studio:not(.focus) .workspace{position:relative;grid-template-columns:minmax(0,1fr) var(--rail);padding-left:4px}
+  .studio:not(.focus) .workspace:not(.drawer-open) :is(.adjustments,.gallery-side){display:none}
+  .studio:not(.focus) .drawer-open{grid-template-columns:minmax(0,1fr) var(--side) var(--rail)}
+  .studio:not(.focus) .drawer-open .adjustments{padding-right:2px}
+  .studio .adjustments .fold-panel{order:5}
+  .studio .titlebar .top-pages{position:static;transform:none;margin-left:5px}
+  .studio .titlebar .top-pages .btn{min-width:46px;padding:0 6px}
+  .studio .titlebar .top-pages .btn svg{display:none}
+  .gallery-head,.gallery-bottom,.film-head{gap:4px;flex:none}
+  .film-head .btn,.gallery-head .btn,.gallery-bottom .btn{font-size:11px;padding:0 6px}
+  .studio .film-head .photo-menus>.btn:not(.icon),.gallery-bottom .photo-menus>.btn:not(.icon){height:28px}
+  .film-head .counts{display:none}
+  .film-head .photo-menus,.gallery-bottom .photo-menus{gap:4px}
+  .film-head .btn.icon,.gallery-bottom .btn.icon{width:26px}
+  .gallery-head .tick{font-size:11px}
+  .gallery-head .btn{padding:0 3px}
+  .viewer .tool-group{min-width:0}
+  .studio .tools-line{gap:4px}
+  .studio .edit-main,.studio .gallery-main{margin-right:4px}
+  .studio .gallery-main{margin-left:0}
+  .studio .project-label,.studio .titlebar>.link{display:none}
+  .studio .photo-hud{font-size:10px;left:4px;bottom:5px;padding:3px 5px}
+}
+@media(max-width:609px){
+  .studio .titlebar .top-pages{margin-left:2px}
+  .studio .titlebar .top-pages .btn{min-width:40px;padding:0 4px}
+  .studio .titlebar>.button-group>.btn:last-child{display:none}
+  .studio .titlebar .window-controls .btn.icon{width:28px}
+  .studio:not(.focus) .workspace.drawer-open{grid-template-columns:minmax(0,1fr) var(--rail)}
+  .studio:not(.focus) .drawer-open :is(.adjustments,.gallery-side){position:absolute;z-index:9;top:0;bottom:0;right:var(--rail);width:240px;background:#161616;box-shadow:-10px 0 22px #0007;border-left:1px solid #353535}
+  .studio .drawer-open .adjustments{padding-left:4px}
+  .studio .drawer-open .gallery-side{padding:0 6px}
+  .studio .drawer-open .photo-hud{display:none}
+  .studio .titlebar{padding-right:0}
+  .dialog-body{padding:14px}
+  dialog{max-width:96vw}
+  dialog header,dialog footer{padding:10px 12px;gap:6px}
+}
+@media(max-width:508px){
+  .studio .titlebar .top-actions .button-group{display:none}
+  .studio .titlebar .top-actions>.btn.primary{min-width:44px}
+  .home .global-search{left:39%}
+}
+@media(max-height:530px){
+  .studio .film-scroll{height:50px}
+  .studio .thumb{height:42px;width:42px}
+  .studio .panel-footer{padding:4px}
+  .adjustments .panel-title{height:34px}
+  .adjustments .nav-tabs{margin-bottom:2px;height:32px}
+  .adjustments .people-grid button{height:24px}
+  .rail-container .rail{gap:2px;padding-top:2px}
+  .rail-container .rail-item.separated{margin-top:9px}
+  .rail-container .rail-item.separated:before{top:-6px}
+}

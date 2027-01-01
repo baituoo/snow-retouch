@@ -1,0 +1,49 @@
+dialog.export-dialog[open]{width:min(488px,95vw);display:flex;flex-direction:column}
+dialog.export-config[open]{width:min(796px,95vw);overflow:hidden}
+.export-dialog>header,.export-dialog>footer{flex:none}
+.export-dialog>.dialog-body{overflow:auto;min-height:0}
+.export-dialog footer .failure{margin-right:auto;font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.export-dialog footer .btn{flex:none}
+.output-body{min-height:0;display:grid;grid-template-columns:1.06fr 1fr;overflow:auto;scrollbar-width:thin}
+.output-body .dialog-body{min-width:0;align-content:start;gap:13px;padding:19px 23px 21px}
+.output-body .field{grid-template-columns:72px minmax(0,1fr);font-size:13px}
+.output-body .field select,.output-body input,.output-body .btn{font-size:13px}
+.output-body .output-section{gap:12px;margin-bottom:3px;font-size:14px;color:var(--text);white-space:nowrap}
+.output-body .output-section small{font-weight:400;color:var(--dim)}
+.output-body .hint{font-size:12px;line-height:1.6;color:var(--dim)}
+.output-body .failure{color:#ff9d90;font-size:12px}
+.output-body .slider-row{min-height:40px;padding:0}
+.output-body .slider-row .number{padding:0}
+.output-limit{display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:9px}
+.watermark-options{border-left:1px solid var(--edge);background:#0001}
+.output-example{position:relative;display:grid;place-items:center;height:clamp(128px,21dvh,190px);background:#151515;border-radius:6px;overflow:hidden}
+.output-example img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.water-pick{min-width:0;justify-content:flex-start}
+.water-pick svg,.water-pick small{flex:none}
+.output-placeholder{height:100%;max-width:100%;background:linear-gradient(135deg,#3a3a3a,#252525)}
+.water-flags{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.water-layouts{gap:12px}
+.water-layouts .segments{flex:1}
+.sync-stamp{font-size:12px;color:var(--normal);padding:5px 0}
+.sync-stamp:hover{color:var(--accent)}
+.water-controls{display:grid;grid-template-columns:92px minmax(0,1fr);gap:24px;align-items:center}
+.water-ranges{display:grid;gap:3px}
+.anchor-controls>.row{font-size:12px;color:var(--normal);margin-bottom:5px}
+.water-anchor{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;background:#171717;border-radius:6px}
+.water-anchor button{display:grid;place-items:center;aspect-ratio:1;border-radius:4px;background:#353535}
+.water-anchor button:hover{background:#4c4c4c}
+.water-anchor button i{width:5px;height:5px;border-radius:50%;background:#aaa}
+.water-anchor button[aria-pressed=true]{background:var(--accent)}
+.water-anchor button[aria-pressed=true] i{background:#322908}
+@media(max-width:760px){
+  dialog.export-config[open]{width:min(440px,95vw)}
+  .output-body{display:block}
+  .watermark-options{border-left:0;border-top:1px solid var(--edge)}
+  .export-dialog footer{flex-wrap:wrap}
+  .export-dialog footer .failure{width:100%}
+}
+@media(max-width:900px),(max-height:740px){
+  .output-body .dialog-body{gap:10px;padding:13px 17px}
+  .output-body .field{grid-template-columns:66px minmax(0,1fr)}
+  .water-controls{gap:14px}
+}

@@ -1,0 +1,30 @@
+Snow Retouch for Windows
+
+Third-party components retain their own licenses. The project's study-only
+notice does not change the rights granted by their respective authors.
+Notices for Python and its dependencies are in runtime/LICENSE.txt,
+runtime/Lib/site-packages and the *.dist-info directories. Package versions
+are in requirements.txt. WebView2.txt covers the SDK redistribution.
+
+FlatBuffers, Google, Inc. (Apache License 2.0, see Apache-2.0.txt)
+https://github.com/google/flatbuffers
+
+ONNX Runtime / DirectML, Microsoft
+See runtime/Lib/site-packages/onnxruntime/LICENSE and ThirdPartyNotices.txt.
+https://github.com/microsoft/onnxruntime
+
+The public installer uses the decoder-only pi-heif Windows wheel. Its
+libheif and libde265 libraries are separate, replaceable DLLs. See
+pi_heif-1.4.0.dist-info/licenses/LICENSES_bundled.txt for the upstream
+source links and component terms. The LGPL and GPL texts accompanying
+these components are included under licenses/.
+https://pypi.org/project/pi-heif/1.4.0/
+https://github.com/bigcat88/pillow_heif
+https://github.com/strukturag/libheif
+https://github.com/strukturag/libde265
+
+For LibRaw see rawpy-0.25.1.dist-info/licenses/LICENSE.LibRaw
+https://www.libraw.org/download
+
+The installer is built with NSIS. See NSIS.txt in installed builds.
+https://nsis.sourceforge.io/
