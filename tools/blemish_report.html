@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'unsafe-inline'">
+<title>像素雪糕 · 奶油肌祛痘局部对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111214;color:#f7f6f2;font:16px/1.45 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+main{max-width:1440px;margin:auto}#poster{padding:26px 32px 20px;background:#191a1c}
+header,.caption,.row,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1,h2,p,figure{margin:0}h1{font-size:30px;letter-spacing:.02em;font-weight:650}h2{font-size:22px;font-weight:600}
+small,footer,header p,.hint{font-size:15px;color:#bebfc4}strong{font-weight:600}
+header p{text-align:right}.frames,.details{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.frames{margin:18px 0 22px}.caption{min-height:34px;font-size:18px;margin-bottom:6px;justify-content:flex-start}
+canvas{display:block;max-width:100%;width:100%;height:auto}
+.frames canvas{border-radius:5px}
+.accent,.current strong{color:#ffda67}
+.current strong:before{content:"";display:inline-block;width:8px;height:8px;background:#ffda67;border-radius:50%;margin:0 8px 3px 0}
+.details{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-top:14px;border-top:1px solid #393a3e}
+.detail{display:flex;gap:3px;overflow:hidden;border-radius:5px}
+.detail canvas{min-width:0;flex:1 1 0;width:calc(50% - 1.5px)}.details .caption{font-size:17px}
+footer{margin-top:16px;font-size:14px}
+.portable .reference{display:none}.portable .frames{grid-template-columns:repeat(3,minmax(0,1fr))}
+#interactive{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,1fr);gap:32px;padding:38px 32px 62px;align-items:center}
+#viewer{position:relative;overflow:hidden;isolation:isolate;border-radius:7px;background:#202124}
+#viewer canvas{aspect-ratio:1.28}
+#viewer>.over{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#divider{position:absolute;top:0;bottom:0;left:var(--cut);transform:translateX(-50%);background:#fff9ea;width:2px;box-shadow:0 0 2px #0004;pointer-events:none}
+#divider b{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;background:#fff9ea;color:#111;height:36px;width:36px;font-size:22px;border-radius:50%;box-shadow:0 2px 12px #0003}
+#divide{position:absolute;inset:0;margin:0;opacity:0;width:100%;height:100%;cursor:ew-resize;touch-action:pan-y}
+#viewer:focus-within{outline:2px solid #ffda67;outline-offset:4px}
+.row{position:absolute;pointer-events:none;inset:12px 12px auto}.row span{background:#111b;color:white;padding:5px 10px;border-radius:4px;font-size:14px}
+nav{margin-top:10px;justify-content:flex-start;flex-wrap:wrap;gap:6px}
+button{color:inherit;border:1px solid #45474d;background:#222327;padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer}
+button:hover{border-color:#ffc84e}button[aria-pressed="true"]{color:#16150c;background:#ffda67;border-color:#ffda67}
+#interactive h2{font-size:26px}.label{margin-top:22px;font-size:14px;color:#b8b9bf}
+.hint{margin-top:14px;max-width:35em;line-height:1.8}
+a{color:#ffda67;text-underline-offset:4px}a:hover{color:#ffeab0}
+@media(max-width:1010px){#poster{padding:20px}.frames{grid-template-columns:repeat(2,minmax(0,1fr))}.details{gap:10px}.details .caption small{font-size:13px}
+#interactive{padding:28px 20px;gap:22px}footer,header{align-items:flex-start;flex-wrap:wrap}header p{text-align:left}}
+@media(max-width:700px){#poster{padding:18px 12px}h1{font-size:23px}.caption,.details .caption{font-size:15px}small,footer,header p,.hint{font-size:13px}
+.frames .caption small{display:none}.frames{gap:10px;margin:12px 0 18px}.details{grid-template-columns:1fr}
+#interactive{display:flex;flex-direction:column;align-items:stretch;padding:22px 12px;gap:16px}
+#interactive h2{font-size:22px}button{font-size:14px;padding:8px 10px}.label{margin-top:14px}header{gap:7px}}
+</style>
+</head>
+<body>
+<main>
+<section id="poster">
+<header><h1>奶油肌<span class="accent"> · </span>祛痘局部对照</h1><p>同一张湖边样片　<span class="reference">/　同一预设　/　</span>新旧雪糕参数相同</p></header>
+<div class="frames">
+<figure><figcaption class="caption"><strong>原片</strong><small>未修饰</small></figcaption><canvas></canvas></figure>
+<figure><figcaption class="caption"><strong>雪糕 1237</strong><small>早期版本</small></figcaption><canvas></canvas></figure>
+<figure class="current"><figcaption class="caption"><strong>雪糕 @@short@@</strong><small>本次更新</small></figcaption><canvas></canvas></figure>
+<figure class="reference"><figcaption class="caption"><strong>像素蛋糕</strong><small>原版预览</small></figcaption><canvas></canvas></figure>
+</div>
+<div class="details"></div>
+<footer><span>下排放大同一位置，左为旧版雪糕，右为新版雪糕。</span><span>雪糕版本　2027.01.01.1237　→　@@version@@</span></footer>
+</section>
+<section id="interactive">
+<div id="viewer" style="--cut:50%">
+<canvas id="new"></canvas><canvas class="over" id="other"></canvas>
+<div class="row"><span id="left">像素蛋糕</span><span>雪糕 @@short@@</span></div>
+<div id="divider"><b>↔</b></div>
+<input type="range" id="divide" min="0" max="100" value="50" aria-label="左右对比分界线">
+</div>
+<div>
+<h2>拖动查看修复边缘</h2>
+<p class="hint">右侧固定显示新版雪糕。拖动分界线或用方向键移动，观察亮点、肤色过渡和嘴角的痣。</p>
+<div class="label">左侧画面</div>
+<nav aria-label="左侧画面"><button data-source="3">像素蛋糕</button><button data-source="4">雪糕 1832</button><button data-source="1">雪糕 1237</button><button data-source="0">原片</button></nav>
+<div class="label">查看位置</div>
+<nav aria-label="查看位置"><button data-zoom="0">脸颊</button><button data-zoom="1">鼻翼旁</button><button data-zoom="2">脸颊中部</button><button data-zoom="3">鼻唇沟旁</button><button data-zoom="4">嘴角痣</button></nav>
+<p class="hint">原片按眼睛和嘴角位置取景。像素蛋糕取自本机预览，雪糕取自渲染结果。画面缩放、预览压缩及脸型位移会造成细微差异。</p>
+<p class="hint"><a href="祛痘与磨皮同图对照.html">分开比较祛痘与三种磨皮</a></p>
+</div>
+</section>
+</main>
+<script>
+const frames=@@frames@@
+const points=[["鼻翼旁",824,437],["脸颊中部",877,437],["鼻唇沟旁",866,485],["嘴角痣",846,508]]
+const query=s=>document.querySelector(s)
+const sources=[]
+const state={source:3,zoom:0}
+function draw(canvas,index,box,width,height){
+  canvas.width=width
+  canvas.height=height
+  const ctx=canvas.getContext("2d")
+  ctx.imageSmoothingEnabled=true
+  ctx.imageSmoothingQuality="high"
+  ctx.drawImage(sources[index],...box,0,0,width,height)
+}
+function area(index,x,y,w,h){
+  const {sx,sy,scale}=frames[index]
+  if(index===0){x=675+1.0251*(x-675)-1.4;y=290+1.0251*(y-290)+2.1;w*=1.0251;h*=1.0251}
+  return [(x+.5-w/2)*scale-sx,(y+.5-h/2)*scale-sy,w*scale,h*scale]
+}
+function view(){
+  const pos=state.zoom?points[state.zoom-1]:["",864,431]
+  const w=state.zoom?74:214
+  for(const [id,i] of [["#new",2],["#other",state.source]]) draw(query(id),i,area(i,pos[1],pos[2],w,w/1.28),1024,800)
+  query("#left").textContent=["原片","雪糕 1237","","像素蛋糕","雪糕 1832"][state.source]
+  for(const b of document.querySelectorAll("button")){
+    const key=Object.keys(b.dataset)[0]
+    b.setAttribute("aria-pressed",Number(b.dataset[key])===state[key])
+  }
+}
+async function start(){
+  for(const f of frames){
+    const img=new Image()
+    img.src=f.url
+    await img.decode()
+    sources.push(img)
+  }
+  document.querySelectorAll(".frames canvas").forEach((el,i)=>draw(el,i,frames[i].bounds,808,1008))
+  points.slice(0,3).forEach(([label,x,y],k)=>{
+    const figure=document.createElement("figure")
+    figure.innerHTML='<figcaption class="caption"><strong>0'+(k+1)+'　'+label+'</strong><small>旧版　→　<span class="accent">新版</span></small></figcaption><div class="detail"><canvas></canvas><canvas></canvas></div>'
+    query(".details").appendChild(figure)
+    figure.querySelectorAll("canvas").forEach((el,i)=>draw(el,i+1,area(i+1,x,y,54,34),540,340))
+  })
+  for(const b of document.querySelectorAll("button"))b.onclick=()=>{
+    const key=Object.keys(b.dataset)[0];state[key]=Number(b.dataset[key]);view()
+  }
+  query("#divide").oninput=e=>query("#viewer").style.setProperty("--cut",e.target.value+"%")
+  view()
+  document.body.dataset.ready="yes"
+}
+start()
+</script>
+</body>
+</html>

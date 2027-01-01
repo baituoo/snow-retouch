@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>祛痘与磨皮 · 湖边样片实测</title>
+<style>
+:root{color-scheme:dark;--paper:#151618;--line:#33363a;--light:#f5f5f6;--sub:#b4b6bd;--yellow:#ffdf64}
+*{box-sizing:border-box}
+body{margin:0;background:#0f1012;color:var(--light);font:15px/1.6 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+main{width:min(1540px,100%);margin:0 auto;padding:28px 36px 48px}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(24px,2.1vw,32px);letter-spacing:.03em;line-height:1.4;font-weight:600}
+h2{font-weight:600;font-size:18px}
+header,nav,.tools,figcaption,.lower,.controls{display:flex;align-items:center;gap:10px;justify-content:space-between}
+header{align-items:flex-end;gap:20px}
+header small{display:block;color:var(--yellow);font-size:13px;letter-spacing:.14em;margin-bottom:5px}
+header p{color:var(--sub);font-size:14px}
+a{color:var(--yellow);text-underline-offset:4px}a:hover{color:white}
+button{color:#c6c8cd;background:transparent;border:none;font:inherit;padding:7px 15px;cursor:pointer;border-radius:6px;white-space:nowrap}
+button:focus-visible,summary:focus-visible{outline:2px solid var(--yellow);outline-offset:3px}
+button:hover{background:#36383e;color:white}
+button[aria-pressed=true]{background:#393b40;color:white}
+nav{margin-top:22px;padding:5px;background:#202225;border-radius:9px;justify-content:flex-start;flex-wrap:wrap;gap:3px}
+nav button[aria-pressed=true]{background:var(--yellow);color:#222;font-weight:600}
+.tools{margin:15px 0 8px;min-height:35px;gap:10px}
+.tools p{color:var(--sub);font-size:14px}
+.controls{gap:3px;flex-wrap:wrap}
+.controls button{padding:5px 12px;font-size:14px}
+.frames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+figcaption{margin-bottom:7px;font-size:16px;justify-content:flex-start;gap:12px}
+figcaption small{font-size:13px;color:var(--sub)}
+.current figcaption span,.current figcaption small{color:var(--yellow)}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/5;border-radius:4px;background:#232427;cursor:crosshair;touch-action:pan-y}
+canvas.zoomed{cursor:grab;touch-action:none}
+canvas.moving{cursor:grabbing}
+.lower{border-bottom:1px solid var(--line);padding:15px 0 20px;align-items:flex-start}
+.lower p,footer,.note{color:var(--sub);font-size:14px}
+.metric{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.metric b{font-size:20px;line-height:1;color:var(--yellow);font-weight:500}
+summary{cursor:pointer;font-size:16px;padding:15px 0}
+.columns{display:grid;grid-template-columns:1.1fr 1fr;gap:32px}
+td,th{padding:7px 2px;border-bottom:1px solid #2c2e33}
+table{font-size:14px;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right}td:first-child,th:first-child{text-align:left}
+th{font-weight:400;color:var(--sub)}td:last-child{color:var(--yellow)}
+.note{margin:7px 0 9px}footer{margin-top:10px;max-width:1040px}
+@media(max-width:960px){main{padding:18px}.frames{grid-template-columns:repeat(2,minmax(0,1fr))}header,.lower,.tools{align-items:flex-start;flex-direction:column;gap:6px}.columns{display:block}.columns section+section{margin-top:18px}}
+@media(max-width:540px){main{padding:13px}.frames{gap:8px}nav{margin-top:16px}button{font-size:14px;padding:6px 8px}figcaption{font-size:14px}figcaption small{display:none}.controls button{padding:5px 8px}.tools p,.note,.lower p,footer{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+<header><div><small>像素雪糕　/　湖边样片</small><h1>祛痘与磨皮同图对照</h1></div><p>像素蛋糕 10.0.5.0　·　原版预览 100%</p></header>
+<nav aria-label="对照项目" id="cases"></nav>
+<div class="tools">
+<p id="settings" aria-live="polite"></p>
+<div id="regions" class="controls" role="group" aria-label="比较部位"></div>
+</div>
+<div class="frames" id="frames"></div>
+<div class="lower">
+<p>点按任意照片同步放大，拖动查看细节。<a href="祛痘局部对照.html">查看「奶油肌」预设的三处痘印</a></p>
+<div class="metric" id="metric" aria-live="polite"></div>
+</div>
+<details>
+<summary>查看全部实测结果和计算方法</summary>
+<div class="columns">
+<section><h2>固定面部范围</h2><p class="note">在同一位置比较 96,617 个像素。先按标准差 1.2 像素平滑各自调整前后的变化量，再计算 RGB 每通道平均绝对误差。</p><table id="finish"></table></section>
+<section><h2>祛痘或祛斑明显的区域</h2><p class="note">使用另一组同图单项预览。仅统计原版平均通道变化超过 4 个色阶的位置，平滑标准差为 1.05 像素。两张表的统计范围不同。</p><table id="repair"></table>
+<p class="note">单位为 8 位色阶，越小越接近这张原版预览。高低频单项测试的主项设为 100，另一子项为 0。「主项独开」指两个子项均为 0。</p></section>
+</div>
+</details>
+<footer>原版一栏来自本机窗口的压缩预览，雪糕两栏来自应用的本地渲染。已用未处理照片对齐取景，细节仍受缩放和压缩影响。仅用这张照片校准和比较，不能代表其他人像。雪糕继续使用本地模型。</footer>
+</main>
+<script>
+"use strict"
+const data=__REPORT__
+const cases=[
+ ["mixRepair","祛痘＋磨皮","祛斑祛痘 100　·　质感、高低频、水润各 50　·　高频 10，低频 50"],
+ ["repair100","祛斑祛痘","主项 100　·　祛痘和祛斑各 100　·　质感保留 0　·　祛痣关闭"],
+ ["smooth100","质感磨皮","只开质感磨皮 100"],
+ ["freq100","高低频磨皮","主项 100　·　高频增强 10　·　低频平整 50"],
+ ["moist100","水润磨皮","只开水润磨皮（脸部）100"],
+ ["mix50","三项磨皮","质感、高低频、水润各 50　·　高频 10，低频 50"]]
+const regions=[["全脸",222,241,380],["脸颊",305,223,153],["鼻翼",249,249,132],["嘴角",272,300,145]]
+const names=["原片","雪糕 1832","雪糕 "+data.build.slice(-4),"像素蛋糕"]
+const captions=["未调整","旧版","本次实测","原版预览"]
+const byId=id=>document.getElementById(id)
+const canvases=names.map((label,i)=>{
+ const f=document.createElement("figure")
+ if(i===2)f.className="current"
+ const caption=document.createElement("figcaption")
+ const span=document.createElement("span");span.textContent=label
+ const sub=document.createElement("small");sub.textContent=captions[i]
+ caption.append(span,sub)
+ const c=document.createElement("canvas")
+ c.width=800;c.height=1000;c.setAttribute("aria-label",label)
+ f.append(caption,c);byId("frames").appendChild(f)
+ return c
+})
+let selected=0, region=1, center=regions[1].slice(1), photos=[], request=0
+function activate(id,ix){
+ Array.from(byId(id).children).forEach((button,i)=>button.setAttribute("aria-pressed",i===ix?"true":"false"))
+}
+function buttons(id,labels,fn){
+ labels.forEach((name,i)=>{const b=document.createElement("button");b.textContent=name;b.addEventListener("click",()=>fn(i));byId(id).appendChild(b)})
+}
+function draw(){
+ if(!photos.length)return
+ const [x,y,w]=center,h=w*1.25
+ const sx=Math.max(0,Math.min(444-w,x-w/2)),sy=Math.max(0,Math.min(512-h,y-h/2))
+ center=[sx+w/2,sy+h/2,w]
+ canvases.forEach((c,i)=>{
+  const ctx=c.getContext("2d")
+  ctx.imageSmoothingQuality="high"
+  ctx.drawImage(photos[i],sx,sy,w,h,0,0,c.width,c.height)
+  c.classList.toggle("zoomed",region!==0)
+ })
+}
+function gotoRegion(i){region=i;center=regions[i].slice(1);activate("regions",i);draw()}
+async function setCase(i){
+ const serial=++request
+ const [name,,info]=cases[i]
+ const next=await Promise.all([data.base,...data.images[name]].map(async src=>{
+  const img=new Image();img.src=src;await img.decode();return img
+ }))
+ if(request!==serial)return
+ selected=i;photos=next;activate("cases",i);byId("settings").textContent=info
+ const a=data.older.finish[name].error,b=data.latest.finish[name].error
+ byId("metric").innerHTML="全脸平均误差　"+a.toFixed(2)+"　→　<b>"+b.toFixed(2)+"</b>　色阶"
+ draw();document.documentElement.dataset.ready=name
+}
+canvases.forEach(c=>{
+ let start=null
+ c.onpointerdown=e=>{
+  if(e.button!==0)return
+  c.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY,...center]
+  c.classList.add("moving")
+ }
+ c.onpointermove=e=>{
+  if(!start||region===0)return
+  const [sx,sy,cx,cy,w]=start,scale=w/c.getBoundingClientRect().width
+  center=[cx+(sx-e.clientX)*scale,cy+(sy-e.clientY)*scale,w]
+  draw()
+ }
+ c.onpointerup=e=>{
+  if(!start)return
+  const [sx,sy]=start
+  start=null;c.classList.remove("moving")
+  if(Math.hypot(e.clientX-sx,e.clientY-sy)>4)return
+  const {left,top,width,height}=c.getBoundingClientRect()
+  const [cx,cy,w]=center
+  if(w<=95){gotoRegion(0);return}
+  center=[cx+((sx-left)/width-.5)*w,cy+((sy-top)/height-.5)*w*1.25,w<=160?88:150]
+  region=-1;activate("regions",-1);draw()
+ }
+ c.onpointercancel=()=>{start=null;c.classList.remove("moving")}
+})
+function table(name,labels,field){
+ const items=Object.entries(data.latest[name])
+ const row=byId(name).insertRow()
+ for(const t of ["测试项目","雪糕 1832","新版"]){const h=document.createElement("th");h.textContent=t;row.appendChild(h)}
+ for(const [key,value] of items){
+  const label=labels[key]
+  if(!label)continue
+  const r=byId(name).insertRow()
+  for(const str of [label,data.older[name][key][field].toFixed(2),value[field].toFixed(2)])r.insertCell().textContent=str
+ }
+}
+buttons("cases",cases.map(i=>i[1]),setCase)
+buttons("regions",regions.map(i=>i[0]),gotoRegion)
+table("finish",data.finishLabels,"error")
+table("repair",data.repairLabels,"edited_mae")
+gotoRegion(1);setCase(0)
+</script>
+</body>
+</html>

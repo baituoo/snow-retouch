@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none';img-src data:;style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'none'">
+<title>同图预设实测 · 像素雪糕</title>
+<style>
+*{box-sizing:border-box}body{--accent:#ffdb56;--muted:#aaaeb7;--edge:#32343a;--mat:#202125;margin:0;background:#141518;color:#f6f7fa;font:14px/1.6 "Microsoft YaHei UI","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2,h3,p,figure{margin:0}h1{font-size:24px;letter-spacing:.02em;font-weight:620}h2{font-size:17px}h3{font-size:14px;font-weight:500}small,.muted{font-size:13px;color:var(--muted)}b{font-weight:600}
+main{max-width:1700px;margin:auto;padding:24px 3.2% 40px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.grow{flex:1}.push{margin-left:auto}
+header{padding-bottom:17px;border-bottom:1px solid var(--edge)}
+.brand{letter-spacing:.05em;color:var(--accent);font-size:14px;display:flex;align-items:center;gap:8px;font-weight:600}
+.brand i{width:16px;height:19px;display:inline-block;background:linear-gradient(90deg,#ffdb56 44%,transparent 44% 56%,#ffdb56 56%);border-radius:3px}
+button,select{color:#c4c6cc;font:inherit;background:transparent;cursor:pointer;border:1px solid transparent;padding:7px 15px;border-radius:6px;line-height:1.35}
+button:hover,select:hover{color:#fff;background:#32343b}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{color:var(--accent);background:#393526}
+select{color:#fff;padding:9px 28px 9px 12px;min-width:216px;background:#25262b;border:1px solid #3d3f45}option{background:#25262b}
+#photos button{padding:5px 10px 5px 6px;display:flex;align-items:center;gap:9px}
+#photos img{width:46px;height:37px;border-radius:4px;object-fit:cover}#photos{gap:6px}
+#photos button[aria-pressed=true]{border-color:#736437}
+.controls{padding:16px 0 12px}.controls+.controls{padding:0 0 15px}
+.seg{display:inline-flex;max-width:100%;gap:3px;background:var(--mat);padding:3px;border-radius:8px;flex-wrap:wrap}
+.seg button{font-size:13px;padding:7px 13px}#mode button[aria-pressed=true]{background:#41434a;color:#fff}
+#views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+figure{min-width:0}figcaption{display:flex;gap:8px;align-items:center;padding:0 0 8px;justify-content:space-between}figcaption small{font-size:12px}
+.frame{background:#0c0d0f;position:relative;overflow:hidden;isolation:isolate;border-radius:6px}
+canvas{display:block;width:100%;height:100%;object-fit:contain;max-height:58vh;cursor:zoom-in}
+#views.vertical .frame canvas{height:clamp(330px,46vh,590px)}
+#views.dual{display:block}#views.dual .frame{margin:auto;max-width:100%}#views.dual canvas{max-height:none;cursor:ew-resize}
+.divider{position:absolute;inset:0;pointer-events:none;border-left:2px solid #fff;filter:drop-shadow(0 0 3px #0009)}
+.divider span{background:#fafafa;color:#222;position:absolute;top:50%;left:-1px;transform:translate(-50%,-50%);border-radius:30px;font:600 17px/36px sans-serif;width:38px;text-align:center;letter-spacing:3px;padding-left:3px}
+.glass{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:ew-resize;touch-action:none}
+.frame:focus-within{outline:2px solid var(--accent)}
+.badge{position:absolute;top:10px;left:11px;padding:3px 9px;background:#0d0e10be;border-radius:5px;font-size:12px;color:#fff;pointer-events:none}
+.badge.after{left:auto;right:11px}#under{margin-top:9px;font-size:12px;color:var(--muted)}
+#numbers{margin-top:23px}#summary{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:15px 0;border-top:1px solid var(--edge)}#summary select{min-width:160px;font-size:13px;padding-block:7px}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}
+.stat{background:var(--mat);padding:13px 15px;border-radius:7px}
+.stat .score{display:flex;font-size:23px;line-height:1.5;align-items:center;justify-content:space-between;gap:6px;padding:3px 0;font-family:"Segoe UI",sans-serif}
+.score span{text-decoration:none;color:#acafb9}.score em{font-size:15px;color:#828793;font-style:normal}.score b{color:var(--accent);font-weight:540}
+.stat .bar{position:relative;height:4px;border-radius:5px;background:#35373e;margin:8px 0 3px}
+.bar i{display:block;position:absolute;height:100%;border-radius:6px;background:#868a95}.bar i:last-child{background:var(--accent)}
+#explainer{padding:12px 0 15px}details{padding:12px 0;border-top:1px solid var(--edge)}
+summary{cursor:pointer;color:#d9dce4}summary::marker{color:#9297a6}
+.scrolling{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0;text-align:right}
+th,td{padding:8px 16px;border-bottom:1px solid var(--edge);white-space:nowrap}th{font-weight:400;color:var(--muted)}td:first-child,th:first-child{text-align:left}td:last-child{color:var(--accent)}
+#method p{margin-top:9px;max-width:1060px;color:#b9bdc6}
+#method code{overflow-wrap:anywhere}
+#poster{background:#141518;padding:30px 38px 32px;width:1516px}#poster header{margin-bottom:15px}
+#poster .deck{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+#poster canvas{max-height:unset}#poster h1{font-size:30px}#poster h2{font-size:21px}#poster h3{font-size:19px}
+#poster .legend{padding:17px 0 9px}#poster small{font-size:16px}#poster footer{margin-top:17px}
+#poster b{color:var(--accent);font-weight:600}
+@media(max-width:1060px){#photos{width:100%}.controls .push{margin-left:0}#stats{grid-template-columns:repeat(3,1fr)}#views{gap:7px}#views.vertical .frame canvas{height:auto}#versions{width:100%;margin:0}}
+@media(max-width:720px){main{padding:16px 13px}.row{gap:8px}h1{font-size:20px}header{padding-bottom:10px}.controls{padding-top:10px}
+#views{grid-template-columns:1fr;gap:14px}#views canvas{max-height:none}.seg button{padding:7px 8px}#photos button{font-size:12px;padding:4px 6px;gap:5px}
+#photos img{width:29px;height:28px}#stats{grid-template-columns:repeat(2,1fr)}#summary select{margin-left:0}figcaption{padding-bottom:4px}.stat .score{font-size:20px}
+#under .push{margin-left:0}#version{font-size:11px}#preset{flex:1;min-width:150px}}
+.table-block th{text-align:center;border:1px solid var(--edge)}.table-block td:last-child{color:inherit}.table-block td.diff{color:var(--accent)}
+#versions{display:flex;align-items:center;gap:20px}#summaryLabel{color:var(--accent)}
+#basis{display:block;margin:7px 0 11px;font-size:13px;color:#bbbec6}
+#modeSource{margin-left:auto}#modeSource button{font-size:13px}
+#controls{margin-top:8px}
+@media(max-width:900px){#versions{font-size:12px;order:4}#modeSource{margin:0}#versions{display:none}}
+#heatKey:not([hidden]),#zoomValues:not([hidden]){display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;line-height:1.65}
+#heatKey{margin-top:14px;padding:8px 0}
+#heatKey .scale{display:flex;align-items:center;gap:12px}
+.scale i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;box-shadow:inset 0 0 0 1px #ffffff24}
+#zoomValues{margin-top:11px;background:#202125;padding:9px 12px;border-radius:7px}
+#zoomName{font-weight:600}#zoomNew{color:var(--accent)}
+#zoomOld,#zoomNew{font:600 16px "Segoe UI",sans-serif}
+@media(max-width:980px){#heatKey:not([hidden]),#zoomValues:not([hidden]){gap:8px}#zoomHelp{margin-left:0}}
+#inspectSource{color:var(--accent)}#inspection>p{margin:9px 0}#inspectTabs{margin:6px 0 12px}
+#inspectGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:10px;align-items:start}
+.readouts{background:#202125;border-radius:8px;min-width:0;padding:14px 16px}
+.readouts h3{color:#f0f0f2;font-weight:550;margin:0 0 10px}
+.readouts dl{display:grid;grid-template-columns:1fr auto;margin:0;font-size:13px;gap:6px}
+.readouts dt{color:#b7bac1}.readouts dd{margin:0;text-align:right}
+.readouts.plot{grid-row:span 2}.plot svg{display:block;margin:6px auto 10px;max-width:min(100%,270px)}
+.plot p{font-size:12px;overflow-wrap:anywhere;color:#dedfe4}.plot .seg{background:#18191b;margin-bottom:6px}
+.plot .seg button{padding:5px 9px}
+#inspectGrid .readouts:only-child{width:min(100%,580px)}
+</style></head>
+<body><main>
+<header class="row"><span class="brand"><i></i>像素雪糕</span><h1>同图预设实测</h1><small class="push" id="versions"></small><div id="modeSource" class="seg"></div></header>
+<div class="row controls"><div id="photos" class="row"></div><label for="preset" class="muted push">预设</label><select id="preset"></select></div>
+<div class="row controls"><div id="focus" class="seg"></div><div class="seg push" id="mode"></div></div>
+<section id="views" aria-label="三版同图对照"></section>
+<div id="heatKey" hidden>
+ <b id="heatTitle"></b>
+ <span class="scale"><span><i style="background:#0b1424"></i>0</span><span><i style="background:#1a457d"></i>3</span><span><i style="background:#26b0b5"></i>6</span><span><i style="background:#f9cf5f"></i>12</span><span><i style="background:#ff6350"></i>24+</span></span>
+ <small>同一色标，越偏橙红差异越大。下方可切换误差计算方式。</small>
+</div>
+<div id="zoomValues" aria-live="polite" hidden><span id="zoomName"></span><span class="muted" id="zoomMetric"></span>
+  <span>旧版 <span id="zoomOld"></span></span><span class="muted">→</span><span>新版 <b id="zoomNew"></b></span>
+  <small id="zoomHelp" class="push"></small>
+</div>
+<div class="row" id="under"><span id="hint"></span><span class="push" id="source"></span></div>
+<small id="basis"></small><section id="numbers"><div id="summary" class="row"><h2>与像素蛋糕的差距</h2><small>旧版 → 新版 · 越小越接近</small>
+<select aria-label="误差计算方式" id="metric" class="push"><option value="mae">预设变化误差</option><option value="direct">成片差值 · 平滑</option><option value="raw">成片差值 · 未平滑</option></select></div>
+<div id="stats" aria-live="polite"></div><p id="explainer" class="muted"></p></section>
+<details id="config"><summary><span id="resultTitle"></span> 的调色参数　<span id="summaryLabel"></span></summary><p id="controls" class="muted"></p><div class="scrolling table-block"><table><thead><tr><th rowspan="2">面板</th><th colspan="2">全图</th><th colspan="2">主体</th><th colspan="2">背景</th></tr><tr><th>本机</th><th>独立</th><th>本机</th><th>独立</th><th>本机</th><th>独立</th></tr></thead><tbody id="params"></tbody></table></div><small>两列都是新版雪糕实际应用的数值。曝光单位为档。黄色标明两种模式下不同的值。额外的局部蒙版和人像子项不列在这张表里。</small></details><details id="inspection"><summary>查看人像分组、局部蒙版、曲线与 HSL　<span id="inspectSource"></span></summary>
+<p class="muted">以下是新版雪糕本次渲染的参数。可在页顶切换本机与独立运行。列表显示有记录的非零滑杆、曲线和颜色设置，子项是否生效取决于所属功能。人物序号按检测结果排列。</p>
+<div id="inspectTabs" class="seg"></div>
+<p id="inactive" class="muted" hidden>该选区已停用，以下是保留的设置。</p>
+<div id="inspectGrid"></div>
+<p id="inspectEmpty" class="muted" hidden>这个范围没有额外调整。</p>
+</details>
+<details><summary>查看每个区域的 RGB 平均变化</summary><div class="scrolling"><table><thead><tr><th>区域</th><th>像素数</th><th>像素蛋糕</th><th>旧版雪糕</th><th>新版雪糕</th><th>新版减原版</th></tr></thead><tbody id="rows"></tbody></table></div><small>每格依次是红、绿、蓝相对无效果底图的改变量。正数为增加，负数为减少。平均值会抵消正负差异，因此和上方的平均绝对误差不同。</small></details>
+<details id="method"><summary>样片、版本与测量方法</summary>
+<p>在 Windows 上把同一文件分别导入像素蛋糕和像素雪糕，先重置，再套用同名预设。原版取自编辑区屏幕预览，保留预览水印。雪糕使用引擎直接渲染的预览。这里没有比较原版付费导出。</p>
+<p>预览按相同画面范围对齐，去掉边缘界面元素。误差以 8 位 RGB 的通道数值为单位。预设变化误差先分别减去各自的无效果底图，再比较变化量。平滑使用标准差为 1.5 像素的高斯核，减轻预览重采样和颗粒的干扰。未平滑一项直接比较缩放对齐后的画面。显示图另以无损 WebP 保存，数值在网页绘制前计算。</p>
+<p>面部、身体、衣物等区域取同一套固定分割蒙版中置信度高于 90% 的部分。区域可能交叠，人物变形、头发边界和水印都会影响数字。下方六个分区的统计范围始终保持不变。放大后另列当前矩形内所有像素的误差。仅人像和仅调色来自分类重置，庭院的富士 NC 仅调色用单独相机风格核对。</p>
+<p>误差分布使用下方选中的指标。每个位置显示三个颜色通道的平均绝对误差，深蓝表示两边接近，暖色表示差异较大。为了缩小文件，色图按宽高各一半存储，精度为 0.5 色阶，24 以上共用红色。所有数字均按完整精度计算。</p>
+<p>这三张样片同时参与了调校。数据只反映当前照片、预设和预览尺寸，无法代表其他照片的表现。</p>
+<p id="fingerprint"></p></details></main>
+<section id="poster" hidden></section>
+<script>
+const data=/* DATA */null
+const $=id=>document.getElementById(id),names=data.labelsUI
+const groups=data.groups,loaded=new Map()
+let standalone=false,group=groups[0],row=group.rows[0],mode=window.innerWidth<720?1:0,focus=0,serial=0,split=50
+const crops=Object.fromEntries(groups.map(g=>[g.id,g.windows]))
+const heatStops=[
+ [0,11,20,36],[3,26,69,125],[6,38,176,181],[12,249,207,95],[24,255,99,80]
+]
+const palette=Array.from({length:256},(_,n)=>{
+ const value=Math.min(24,n/2)
+ const i=heatStops.findIndex((s,k)=>k>0&&value<=s[0])
+ const start=heatStops[i-1],end=heatStops[i],r=(value-start[0])/(end[0]-start[0])
+ return start.slice(1).map((v,j)=>Math.round(v+(end[j+1]-v)*r))
+})
+function heatCanvas(g,raw,metric){
+ const c=document.createElement("canvas"),ctx=c.getContext("2d",{alpha:false})
+ c.width=g.inset[2];c.height=g.inset[3]
+ ctx.drawImage(raw,0,0,c.width,c.height)
+ const layer=ctx.getImageData(0,0,c.width,c.height)
+ const a=layer.data,k={mae:0,direct:1,raw:2}[metric]
+ for(let i=0;i<a.length;i+=4){
+   const p=palette[a[i+k]]
+   a[i]=p[0];a[i+1]=p[1];a[i+2]=p[2]
+ }
+ ctx.putImageData(layer,0,0)
+ return c
+}
+function updateZoom(metric){
+ const panel=$("zoomValues")
+ panel.hidden=!focus
+ if(!focus)return
+ const values=row.windows
+ const before=values.old[focus-1][metric]
+ const after=values[standalone?"offline":"new"][focus-1][metric]
+ $("zoomName").textContent=crops[group.id][focus][0]+"放大框"
+ $("zoomMetric").textContent=$("metric").selectedOptions[0].textContent
+ $("zoomOld").textContent=before.toFixed(2)
+ $("zoomNew").textContent=after.toFixed(2)
+ $("zoomHelp").textContent="框内全部像素，含周围区域"
+}
+function btn(parent,text,value,selected,act){
+ const button=document.createElement("button")
+ button.textContent=text
+ button.setAttribute("aria-pressed",value===selected)
+ button.onclick=()=>act(value)
+ parent.appendChild(button)
+ return button
+}
+function buttons(id,values,selected,action){
+ const parent=$(id)
+ parent.replaceChildren()
+ values.forEach((value,i)=>btn(parent,value,i,selected,action))
+}
+function photo(id){
+ if(!loaded.has(id)){
+   const im=new Image()
+   im.src=data.sources[id]
+   loaded.set(id,im.decode().then(()=>im))
+   if(loaded.size>12)loaded.delete(loaded.keys().next().value)
+ }
+ return loaded.get(id)
+}
+function fmt(n){return n.toFixed(1)}
+function figures(g,r,offline=false){
+ return [0,1,offline?3:2].map(i=>photo(r.photos[i]))
+}
+function cycle(){
+ focus=(focus+1)%crops[group.id].length
+ draw()
+}
+function makeCanvas(g,images,scale,where){
+ const c=document.createElement("canvas"),ctx=c.getContext("2d",{alpha:false})
+ const box=crops[g.id][scale]
+ const [_,x=0,y=0,w=images[0].width,h=images[0].height]=box
+ c.width=w;c.height=h
+ c.draw=percent=>{
+   ctx.drawImage(images[0],x,y,w,h,0,0,w,h)
+   if(images.length>1){
+     const edge=Math.round(w*percent/100)
+     if(edge<w)ctx.drawImage(images[1],x+edge,y,w-edge,h,edge,0,w-edge,h)
+   }
+ }
+ c.draw(split)
+ where.appendChild(c)
+ return c
+}
+function frame(){
+ const f=document.createElement("figure"),pic=document.createElement("div")
+ pic.className="frame"
+ f.appendChild(pic)
+ $("views").appendChild(f)
+ return [f,pic]
+}
+function sets(){
+ $("versions").textContent="像素蛋糕 10.0.5.0　/　雪糕 "+data.baseline+" → "+data.version
+ $("photos").replaceChildren()
+ for(const g of groups){
+  const b=btn($("photos"),g.title,g,group,next=>{
+   if(group===next)return
+   group=next
+   row=group.rows.find(v=>v.id===row.id)||group.rows[0]
+   focus=0
+   sets();draw()
+  })
+  const img=new Image()
+  img.alt=""
+  img.src=data.sources[g.rows.find(v=>v.plain).photos[1]]
+  b.prepend(img)
+ }
+ $("preset").replaceChildren(...group.rows.map(r=>new Option(r.title,r.id,false,r===row)))
+}
+
+let inspection="",curveIndex=""
+function inspectValues(){
+ const sections=row.settings[standalone?1:0].details
+ const selected=sections.find(v=>v.name===inspection)||sections[0]
+ const target=$("inspectGrid")
+ buttons("inspectTabs",sections.map(r=>r.name),sections.indexOf(selected),index=>{
+   inspection=sections[index].name
+   inspectValues()
+ })
+ target.replaceChildren()
+ $("inspectSource").textContent=standalone?"独立运行":"本机核对"
+ $("inspectEmpty").hidden=!!(selected.sections.length||selected.curves.length)
+ $("inactive").hidden=selected.enabled
+ function add(tag,el,text){
+   const result=document.createElement(tag)
+   if(text!=null)result.textContent=text
+   el.appendChild(result)
+   return result
+ }
+ if(selected.curves.length){
+   const curves=selected.curves,card=add("div",target),head=add("div",card)
+   card.className="readouts plot"
+   add("h3",head,"点曲线")
+   const choices=add("div",head);choices.id="curves";choices.className="seg"
+   const q=curves.find(v=>v.id===curveIndex)||curves[0]
+   buttons("curves",curves.map(v=>v.name),curves.indexOf(q),index=>{
+     curveIndex=curves[index].id
+     inspectValues()
+   })
+   const chart=add("div",card)
+   const svg=document.createElementNS("http://www.w3.org/2000/svg","svg")
+   svg.setAttribute("viewBox","-3 -3 261 261")
+   svg.setAttribute("aria-label",q.name+"点曲线")
+   svg.setAttribute("role","img")
+   function mark(tag,attrs){
+     const el=document.createElementNS(svg.namespaceURI,tag)
+     for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v)
+     svg.appendChild(el)
+   }
+   for(const x of [0,64,128,192,255]){
+     mark("path",{d:"M0 "+x+"H255M"+x+" 0V255",stroke:"#36383f"})
+   }
+   mark("path",{d:"M0 255L255 0",stroke:"#777981","stroke-dasharray":"3 4"})
+   mark("path",{d:q.path,fill:"none",stroke:q.color,"stroke-width":1.7})
+   for(const [x,y] of q.pts)mark("circle",{cx:x,cy:255-y,r:2.6,fill:q.color})
+   chart.appendChild(svg)
+   add("small",card,"输入 → 输出")
+   add("p",card,q.pts.map(v=>v.join("→")).join("　"))
+ }
+ for(const [name,rows] of selected.sections){
+   const card=add("div",target)
+   card.className="readouts"
+   add("h3",card,name)
+   const dl=add("dl",card)
+   for(const [label,value] of rows){
+     add("dt",dl,label)
+     add("dd",dl,value)
+   }
+ }
+}
+function parameterTable(){
+ const labels=["曝光","色温","色调","对比度","亮度","高光","阴影","白色","黑色","自然饱和度","饱和度"]
+ const values=row.settings
+ const ex=(v,k)=>k===0?(v>0?"+":"")+(v/100).toFixed(2):v>0?"+"+v:String(v)
+ const columns=["tone","subject","background"]
+ $("params").innerHTML=labels.map((title,k)=>"<tr><td>"+title+"</td>"+columns.map(f=>{
+    const [a,b]=values.map(v=>v[f][k])
+    return "<td>"+ex(a,k)+"</td><td"+(a!==b?' class="diff"':"")+">"+ex(b,k)+"</td>"
+ }).join("")+"</tr>").join("")
+ const q=values[standalone?1:0]
+ let info=[q.camera?"相机模拟":q.ai?"AI 色彩":row.plain?"无效果":"人像调整","局部 "+q.layers+" 组",
+  "全图点曲线 "+q.curves.length+" 个通道","全图 HSL "+q.hsl+" 个色相","颗粒 "+q.grain,"滤镜 "+(q.style||"无")]
+ if(q.groups.length)info.push("分组 "+q.groups.join("、"))
+ $("controls").textContent=info.join("　·　")
+ $("summaryLabel").textContent=standalone?"独立运行":"本机核对"
+ $("resultTitle").textContent=row.plain?"无效果底图":row.title
+ $("basis").textContent=standalone?"新版未连接原版缓存。人像没有预先指定分组，AI 色彩根据照片估算。":"新版使用本机可匹配的同图记录。相机自动曝光与白平衡由雪糕测光。"
+}
+
+function score(){
+ parameterTable()
+ inspectValues()
+ const metric=$("metric").value
+ updateZoom(metric)
+ const items=["all","skin","body","clothes","hair","background"]
+ const m=Object.fromEntries(Object.entries(row.metrics).map(([k,x])=>[k,standalone?{...x,new:x.offline}:x]))
+ $("stats").replaceChildren()
+ const cap=Math.max(1,...items.flatMap(k=>[m[k].new[metric],m[k].old[metric]]))
+ for(const name of items){
+  const block=document.createElement("article"),entry=m[name]
+  const old=entry.old[metric],latest=entry.new[metric]
+  block.className="stat"
+  block.innerHTML='<span>'+data.labels[name]+'</span><div class="score"><span>'+fmt(old)+'</span><em>→</em><b>'+fmt(latest)+'</b></div>'+
+   '<div class="bar"><i style="width:'+old/cap*100+'%"></i><i style="width:'+latest/cap*100+'%"></i></div>'
+  $("stats").appendChild(block)
+ }
+ const definition={mae:"先扣除各自无效果底图，再比较预设的改变量。",direct:"对齐后轻微平滑，直接比较两幅画面的颜色。",raw:"直接比较对齐后的像素，包含颗粒、锐化和细小位移。"}
+ $("explainer").textContent=(row.plain&&metric==="mae"?"无效果底图与自身的差值为零。选择成片差值可查看原始预览差异。":definition[metric])+"数值是每个 RGB 通道的平均绝对误差，范围为 0–255。"
+ const show=arr=>arr.map(n=>(n>.05?"+":"")+fmt(Math.abs(n)<.05?0:n)).join(" / ")
+ $("rows").innerHTML=Object.entries(m).map(([key,r])=>"<tr><td>"+data.labels[key]+"</td><td>"+r.n.toLocaleString("zh-CN")+"</td>"+
+  [r.ref,r.old.delta,r.new.delta,r.new.delta.map((v,i)=>v-r.ref[i])].map(a=>"<td>"+show(a)+"</td>").join("")+"</tr>").join("")
+ $("fingerprint").innerHTML="本次样片为 "+group.sample+"，文件 SHA-256 为 <code>"+group.sha256+"</code>。"
+}
+async function draw(){
+ const version=++serial
+ document.body.dataset.ready="false"
+ buttons("focus",crops[group.id].map(v=>v[0]),focus,k=>{focus=k;draw()})
+ buttons("mode",["三栏并排","原版 / 新版","旧版 / 新版","原图 / 新版","误差分布"],mode,k=>{mode=k;draw()})
+ buttons("modeSource",["本机核对","独立运行"],standalone?1:0,k=>{standalone=k===1;draw()})
+ const heat=mode===4,metric=$("metric").value
+ const images=await Promise.all(heat?
+   [photo(row.photos[0]),photo(row.heatmaps.old),photo(row.heatmaps[standalone?"offline":"new"])]:
+   figures(group,row,standalone))
+ if(version!==serial)return
+ const unedited=mode===3?await photo(group.rows.find(v=>v.plain).photos[1]):null
+ if(version!==serial)return
+ const stage=$("views")
+ stage.replaceChildren()
+ const box=crops[group.id][focus]
+ $("heatKey").hidden=!heat
+ $("heatTitle").textContent=$("metric").selectedOptions[0].textContent
+ stage.className=mode&&!heat?"dual":group.id==="studio"&&focus===0?"vertical":""
+ if(mode===0||heat){
+  images.forEach((im,i)=>{
+    const [f,pic]=frame(),caption=document.createElement("figcaption")
+    const title=heat&&i?names[i]+"误差":names[i]
+    caption.innerHTML="<h3>"+title+(i===2&&standalone?" · 独立运行":"")+"</h3><small>"+(i===0?"参考":i===1?data.baseline:data.version)+"</small>"
+    f.prepend(caption)
+    const c=makeCanvas(group,[heat&&i?heatCanvas(group,im,metric):im],focus,pic)
+    c.title="点击切换观察区域"
+    c.setAttribute("aria-label",title+"，"+box[0])
+    c.onclick=cycle
+  })
+ }else{
+   const [f,pic]=frame()
+   const left=mode===1?images[0]:mode===2?images[1]:unedited
+   const c=makeCanvas(group,[left,images[2]],focus,pic)
+   pic.style.width="min(100%, "+Math.min(1200,Math.max(730,c.width*1.36))+"px, "+(c.width/c.height*61)+"vh)"
+   const line=document.createElement("div")
+   line.className="divider";line.innerHTML="<span>‹ ›</span>"
+   const control=document.createElement("input")
+   control.type="range";control.min=0;control.max=100;control.step=.1;control.value=split
+   control.className="glass";control.setAttribute("aria-label","左右拖动对比画面")
+   const labels=[mode===1?names[0]:mode===2?names[1]:"雪糕无效果",names[2]+(standalone?" · 独立":"")]
+   c.setAttribute("aria-label",labels.join("和")+"，"+box[0])
+   const tags=labels.map((name,i)=>{
+     const b=document.createElement("span")
+     b.className=i?"badge after":"badge";b.textContent=name
+     pic.appendChild(b)
+     return b
+   })
+   const update=()=>{
+    split=Number(control.value)
+    c.draw(split);line.style.left=split+"%"
+    tags[0].hidden=split<18;tags[1].hidden=split>82
+    control.setAttribute("aria-valuetext","左侧 "+Math.round(split)+"%")
+   }
+   control.oninput=update
+   control.ondblclick=()=>{control.value=50;update()}
+   pic.append(line,control);update()
+ }
+ $("source").textContent=group.sample+"　·　"+(box[3]||images[0].width)+" × "+(box[4]||images[0].height)+" px"
+ $("hint").textContent=mode&&!heat?"左右拖动分隔线查看差异，双击可回到中间。":"点击任意照片同步切换观察区域。"
+ score()
+ document.body.dataset.ready="true"
+}
+$("preset").onchange=()=>{row=group.rows.find(r=>r.id===$("preset").value);draw()}
+$("metric").onchange=()=>mode===4?draw():score()
+sets()
+draw()
+async function showPoster(){
+ const p=$("poster"),g=groups[0]
+ p.hidden=false
+ p.innerHTML='<header class="row"><h1>同图预设实测</h1><small class="push">湖边人像　/　pic_test3.png　/　原版取编辑区预览</small></header>'+
+  '<div class="deck">'+names.map(n=>'<h3>'+n+'</h3>').join("")+'</div>'
+ for(const [id,where,what,key] of [["lake",0,"旅拍-湖蓝微光","all"],["lake",2,"湖蓝微光 · 面部放大","skin"],["nc",0,"胶片人像-富士NC","all"]]){
+  const r=g.rows.find(t=>t.id===id),m=r.metrics[key]
+  const images=await Promise.all(figures(g,r))
+  const legend=document.createElement("div")
+  legend.className="row legend"
+  legend.innerHTML="<h2>"+what+"</h2><small class='push'>"+data.labels[key]+"变化误差　"+fmt(m.old.mae)+"　→　<b>"+fmt(m.new.mae)+"</b></small>"
+  const deck=document.createElement("div");deck.className="deck"
+  p.append(legend,deck)
+  for(const im of images){
+   const box=document.createElement("div");box.className="frame"
+   deck.appendChild(box);makeCanvas(g,[im],where,box)
+  }
+ }
+ const foot=document.createElement("footer")
+ foot.innerHTML="<small>误差以 8 位 RGB 的通道数值为单位，越小越接近。先扣除各自无效果底图，再比较变化。面部数字按整张照片的面部皮肤区域计算。</small>"
+ p.appendChild(foot)
+ await document.fonts.ready
+}
+</script></body></html>

@@ -1,0 +1,37 @@
+Additional local selection models in this build
+
+The following files run on the user's machine. None is loaded from PixCake.
+SHA-256 digests identify the files used to test this build. The Apache
+License 2.0 text is included in Apache-2.0.txt.
+
+models/pet.tflite
+Google MediaPipe, DeepLab v3, float32, version 1. Unmodified.
+https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter
+https://storage.googleapis.com/mediapipe-models/image_segmenter/deeplab_v3/float32/1/deeplab_v3.tflite
+ff36e24d40547fe9e645e2f4e8745d1876d6e38b332d39a82f0bf0f5d1d561b3
+
+models/point.tflite
+Google MediaPipe, Interactive Segmenter, MagicTouch, float32, version 1. Unmodified.
+https://ai.google.dev/edge/mediapipe/solutions/vision/interactive_segmenter
+https://storage.googleapis.com/mediapipe-models/interactive_segmenter/magic_touch/float32/1/magic_touch.tflite
+e24338a717c1b7ad8d159666677ef400babb7f33b8ad60c4d96db4ecf694cd25
+
+models/landscape.onnx
+PP-MobileSeg Base for ADE20K. PaddlePaddle/PaddleSeg, ONNX export by srom5.
+The ONNX distributor lists Apache-2.0. Unmodified.
+https://github.com/PaddlePaddle/PaddleSeg
+https://huggingface.co/srom5/pp-mobileseg-base-ade20k-onnx
+7ce5e6dd5ca4496bab5b995dc14b6c5218d48f75c0abbb5c90093473614c033f
+
+models/garment.onnx
+ATR human parsing, parsing_atr.onnx. The ONNX distributor lists Apache-2.0.
+https://huggingface.co/Longcat2957/humanparsing-onnx
+Related human parsing research by Peike Li et al.
+https://github.com/PeikeLi/Self-Correction-Human-Parsing
+Original ONNX SHA-256
+04c7d1d070d0e0ae943d86b18cb5aaaea9e278d97462e9cfb270cbbe4cd977f4
+Modified by the Snow Retouch project for this build. Convolution weights use
+per-output-channel 8-bit storage with dequantization for local CPU inference.
+The conversion script in the source tree is tools/pack_garments.py.
+Converted ONNX SHA-256
+e7f3d80bdc4160d14b93a46d6e9190bcdaebf9248d0a4512ac22a2c61188420f

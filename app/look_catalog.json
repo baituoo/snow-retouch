@@ -1,0 +1,46 @@
+{
+  "自然": [
+    {"name":"自然灵动01","lookNo":1},
+    {"name":"自然灵动02","lookNo":2},
+    {"name":"自然灵动03","lookNo":13}
+  ],
+  "相机模拟": [
+    {"name":"富士NC","cameraNo":2,"awb":100,"autoExposure":100},
+    {"name":"富士NN","cameraNo":1,"awb":100,"autoExposure":100},
+    {"name":"富士CC","cameraNo":11,"awb":100},
+    {"name":"富士黑白R","cameraNo":9,"awb":100,"autoExposure":100},
+    {"name":"柯达5207","cameraNo":10,"awb":100,"autoExposure":100},
+    {"name":"哈苏蓝","cameraNo":7,"awb":100,"autoExposure":100},
+    {"name":"徕卡M9","cameraNo":6,"awb":100,"autoExposure":100},
+    {"name":"全能400","cameraNo":5,"awb":100,"autoExposure":100},
+    {"name":"理光正片","cameraNo":3,"awb":100,"autoExposure":100},
+    {"name":"理光负片","cameraNo":4,"awb":100,"autoExposure":100},
+    {"name":"佳能G7X2","cameraNo":12},
+    {"name":"克罗姆64","cameraNo":13,"awb":100,"autoExposure":100},
+    {"name":"佳能G12","cameraNo":14}
+  ],
+  "影调": [
+    {"name":"纯真亮调01","lookNo":14},
+    {"name":"简约亮调01","lookNo":16},
+    {"name":"优雅中调01","lookNo":15},
+    {"name":"清透明亮01","lookNo":17},
+    {"name":"清透明亮02","lookNo":18}
+  ],
+  "质感": [
+    {"name":"质感光影01","lookNo":8},
+    {"name":"质感光影02","lookNo":12}
+  ],
+  "氛围": [
+    {"name":"氛围萦绕01","lookNo":7},
+    {"name":"氛围萦绕02","lookNo":6},
+    {"name":"氛围萦绕03","lookNo":10}
+  ],
+  "电影": [
+    {"name":"质感电影01","lookNo":11}
+  ],
+  "胶片": [
+    {"name":"舒适怡然01","lookNo":4},
+    {"name":"唤彩胶片01","lookNo":3},
+    {"name":"唤彩胶片02","lookNo":5}
+  ]
+}

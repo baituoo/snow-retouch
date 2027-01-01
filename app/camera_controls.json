@@ -1,0 +1,234 @@
+{
+  "1": {
+    "grain": 30,
+    "vignette": -45,
+    "vignetteMid": 30,
+    "autoExposure": 100,
+    "awb": 100,
+    "curves": {
+      "lum": [
+        [
+          0,
+          0
+        ],
+        [
+          17,
+          19
+        ],
+        [
+          34,
+          39
+        ],
+        [
+          51,
+          57
+        ],
+        [
+          68,
+          75
+        ],
+        [
+          85,
+          92
+        ],
+        [
+          102,
+          107
+        ],
+        [
+          119,
+          123
+        ],
+        [
+          136,
+          138
+        ],
+        [
+          153,
+          154
+        ],
+        [
+          170,
+          170
+        ],
+        [
+          187,
+          186
+        ],
+        [
+          204,
+          203
+        ],
+        [
+          221,
+          220
+        ],
+        [
+          238,
+          238
+        ],
+        [
+          255,
+          255
+        ]
+      ]
+    }
+  },
+  "2": {
+    "grain": 60,
+    "vignette": -45,
+    "vignetteMid": 30,
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "3": {
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "4": {
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "5": {
+    "grain": 30,
+    "vignette": -10,
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "6": {
+    "vignette": -50,
+    "vignetteMid": 30,
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "7": {
+    "clarity": -10,
+    "grain": 10,
+    "vignette": -63,
+    "grainSize": 30,
+    "grainSharp": 30,
+    "grainColor": 0,
+    "grainShadow": 50,
+    "grainMid": 30,
+    "vignetteMid": 10,
+    "autoExposure": 100,
+    "awb": 100,
+    "curves": {
+      "lum": [
+        [
+          0,
+          0
+        ],
+        [
+          17,
+          13
+        ],
+        [
+          34,
+          31
+        ],
+        [
+          51,
+          49
+        ],
+        [
+          68,
+          67
+        ],
+        [
+          85,
+          84
+        ],
+        [
+          102,
+          101
+        ],
+        [
+          119,
+          118
+        ],
+        [
+          136,
+          134
+        ],
+        [
+          153,
+          150
+        ],
+        [
+          170,
+          165
+        ],
+        [
+          187,
+          181
+        ],
+        [
+          204,
+          196
+        ],
+        [
+          221,
+          211
+        ],
+        [
+          238,
+          226
+        ],
+        [
+          255,
+          241
+        ]
+      ]
+    }
+  },
+  "9": {
+    "grain": 50,
+    "vignette": -35,
+    "grainShadow": 45,
+    "grainMid": 30,
+    "vignetteMid": 0,
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "10": {
+    "grain": 50,
+    "vignette": -10,
+    "grainShadow": 45,
+    "grainMid": 30,
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "11": {
+    "grain": 20,
+    "vignette": -35,
+    "grainSize": 30,
+    "grainSharp": 30,
+    "grainColor": 0,
+    "grainShadow": 50,
+    "grainMid": 30,
+    "vignetteMid": 20,
+    "awb": 100
+  },
+  "12": {},
+  "13": {
+    "grain": 50,
+    "vignette": -40,
+    "grainSize": 30,
+    "grainSharp": 30,
+    "grainColor": 0,
+    "grainShadow": 50,
+    "grainMid": 30,
+    "vignetteMid": 30,
+    "autoExposure": 100,
+    "awb": 100
+  },
+  "14": {
+    "grainSize": 30,
+    "grainSharp": 30,
+    "grainColor": 0,
+    "grainShadow": 0,
+    "grainMid": 0,
+    "grainHigh": 0
+  }
+}
