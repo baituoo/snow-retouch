@@ -1,4 +1,4 @@
-param([switch]$TestApp,[switch]$SnapTest,[switch]$Preview,[switch]$Distribution,[switch]$Study,
+﻿param([switch]$TestApp,[switch]$SnapTest,[switch]$Preview,[switch]$Distribution,[switch]$Study,
       [ValidatePattern('^[0-9]{1,4}(\.[0-9]{1,4}){3}$')][string]$FileVersion)
 if ((@($TestApp,$SnapTest,$Preview,$Distribution,$Study) | Where-Object {$_}).Count -gt 1) { throw "Choose one host type" }
 $ErrorActionPreference = "Stop"
@@ -12,9 +12,9 @@ $version = if ($FileVersion) {$FileVersion} else {Get-Date -Format "yyyy.MM.dd.H
 [IO.Directory]::CreateDirectory((Join-Path $PWD "build")) | Out-Null
 $releaseInfo = @"
 using System.Reflection;
-[assembly: AssemblyTitle("像素雪糕")]
-[assembly: AssemblyProduct("像素雪糕")]
-[assembly: AssemblyDescription("本地人像精修与调色")]
+[assembly: AssemblyTitle("\u50CF\u7D20\u96EA\u7CD5")]
+[assembly: AssemblyProduct("\u50CF\u7D20\u96EA\u7CD5")]
+[assembly: AssemblyDescription("\u672C\u5730\u4EBA\u50CF\u7CBE\u4FEE\u4E0E\u8C03\u8272")]
 [assembly: AssemblyFileVersion("$version")]
 [assembly: AssemblyInformationalVersion("$version")]
 "@

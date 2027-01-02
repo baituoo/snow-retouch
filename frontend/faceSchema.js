@@ -32,7 +32,7 @@ export const shapeTabs=[
   ]]
 ]
 export const pairedNames=["slim","temple","cheek","jaw","vshape","faceWidth","foreheadWidth","foreheadHeight","chinPoint",
-  ...shapeTabs[2][1].map(r=>r[0]),...shapeTabs[3][1].map(r=>r[0]),"gum","folds",
+  ...shapeTabs[2][1].map(r=>r[0]),...shapeTabs[3][1].map(r=>r[0]),"gum","folds","crow",
   "plumpEyes","lidTape","eyes","eyeWhite","eyePupil","eyeHighlight","browColor","eyeliner","eyeMakeSat","eyeMakeValue","eyeMakeDepth",
   "neckSlim","swanNeck","shoulderSlope","shoulderWidth"]
 export const rightKeys=Object.fromEntries(pairedNames.map(k=>[k+"Right",k]))

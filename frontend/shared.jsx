@@ -51,6 +51,7 @@ export function Section({title, children, reset, open=true, extra, name}) {
     <div className="section-head">
       <button className="section-title" aria-expanded={visible} onClick={()=>setVisible(!visible)}>
         <CaretDown size={11} weight="fill" className={!visible ? "fold":""}/>{title}{title==="全身美型"&&<Question size={13} aria-hidden="true" title="按识别到的身体部位启用调节。点击链条可单独调节左右两侧。"/>}{["祛除瑕疵","面部重塑","全身美型"].includes(title)&&<small className="new-mark">New</small>}
+        {title==="背景调整"&&<small className="new-mark">New</small>}
       </button>
       {extra}
       {reset && <Button className="icon small" title={"重置"+title} icon={ArrowCounterClockwise} onClick={reset}/>}

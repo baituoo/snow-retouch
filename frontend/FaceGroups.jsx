@@ -62,12 +62,17 @@ export function FaceGroups({x,assign}){
   const {photo,item,close}=x
   const faces=photo.analysis?.faces||[]
   const base=item?.params||{}
-  const initial=base.faceGroups||{}
-  const [draft,update]=useState(initial)
+  const initial=useMemo(()=>({...x.hints,...base.faceGroups}),[photo.analysis,base.faceGroups])
+  const [changes,update]=useState({})
+  const draft=useMemo(()=>({...initial,...changes}),[initial,changes])
   const [focus,select]=useState(Math.max(0,Math.min(faces.length-1,x.face??0)))
   const [held,hold]=useState(false)
-  const count=faces.filter((_,i)=>draft[i]!==initial[i]).length
-  const incoming=useMemo(()=>count?{...base,faceGroups:draft}:base,[draft,base,count])
+  const incoming=useMemo(()=>{
+    const changed=Object.entries(draft).filter(([i,name])=>name!==initial[i])
+    if(!changed.length)return base
+    return {...base,faceGroups:{...base.faceGroups,...Object.fromEntries(changed)}}
+  },[draft,base,initial])
+  const count=incoming!==base
   const current=photo.ready&&!photo.updating&&!photo.shown&&photo.params===base&&!photo.live?photo.after:null
   const proof=useGroupProof(item,incoming,!!faces.length&&(!!count||!current))
   const original=useGroupProof(item,base,!!faces.length&&!!count&&!current)
@@ -84,12 +89,12 @@ export function FaceGroups({x,assign}){
   const set=(index,name)=>{
     select(index)
     hold(false)
-    update({...draft,[index]:name})
+    update(prev=>({...prev,[index]:name}))
   }
   function done(){
-    if(count)x.edit({faceGroups:draft},null,"人物分组")
+    if(count)x.edit({faceGroups:incoming.faceGroups},null,"人物分组")
     if(assign&&optionsSet)x.setFaceScope(assign)
-    else if(options.includes(x.scope)&&!faces.some((_,i)=>draft[i]===x.scope))x.setFaceScope("所有人")
+    else if(options.includes(x.scope)&&!faces.some((_,i)=>draft[i]===x.scope))x.setAutoScope(true)
     close()
   }
   const compare={
@@ -116,7 +121,7 @@ export function FaceGroups({x,assign}){
       </div>
       <div className="groups-sidebar scroll">
         <h3 className="row"><Users size={17}/>已识别 {faces.length} 人</h3>
-        <p className="hint">{assign?"请指定属于「"+assign+"」的人物。":"选择分组，预览该组人像参数。"}未指定的人物使用通用参数。</p>
+        <p className="hint">{assign?"请指定属于「"+assign+"」的人物。":"分组由本机估计，可手动更正。"}选择「未指定」可停用该人的自动分组。</p>
         <div className="group-list">
           {faces.map((f,i)=><div key={i} className={"group-person row"+(focus===i?" selected":"")}>
             <button className="row" aria-pressed={focus===i} onClick={()=>select(i)}>
@@ -131,7 +136,7 @@ export function FaceGroups({x,assign}){
       </div>
     </div>
     <footer>
-      <Button icon={ArrowCounterClockwise} disabled={!count} onClick={()=>{update(initial);hold(false)}}>还原分组</Button>
+      <Button icon={ArrowCounterClockwise} disabled={!count} onClick={()=>{update({});hold(false)}}>还原分组</Button>
       <span className="fill"/>
       <Button onClick={close}>取消</Button>
       <Button className="primary" disabled={!!assign&&!optionsSet} onClick={done}>完成</Button>

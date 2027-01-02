@@ -23,6 +23,12 @@ YuNet, Shiqi Yu and contributors (see YuNet.txt)
 https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
 yunet.onnx      Face detection
 
+Intel Corporation, Open Model Zoo 2023.0 (Apache License 2.0)
+https://github.com/openvinotoolkit/open_model_zoo/tree/2023.0.0/models/intel/age-gender-recognition-retail-0013
+groups.onnx     Optional suggestions for portrait adjustment groups
+Converted from the FP16 IR with tools/convert_face_groups.py. The original
+checksums are checked against model.yml. Predictions can be inaccurate.
+
 IIC / ModelScope, Alibaba, Inc. (Apache License 2.0)
 https://www.modelscope.cn/models/iic/cv_unet_skin-retouching
 https://github.com/modelscope/modelscope

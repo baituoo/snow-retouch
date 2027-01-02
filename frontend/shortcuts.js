@@ -17,6 +17,18 @@ export function useShortcuts(x){
       const key=e.code.startsWith("Digit")?e.code.slice(5):k
       if(slider&&k.startsWith("arrow")&&!ctrl&&!alt)return
       if(e.repeat&&[" ","f","a","j","n","delete","backspace"].includes(k))return e.preventDefault()
+      if(x.crop){
+        if(k==="escape"&&!x.menu&&!x.focus){x.finishCrop(false);return e.preventDefault()}
+        if(k==="enter"&&!ctrl&&!alt){
+          if(e.target.matches("button:focus-visible"))return
+          x.finishCrop(true);return e.preventDefault()
+        }
+        // Avoid changing the active photo or its non-crop adjustments
+        // behind an unconfirmed crop, even when the filmstrip is hidden.
+        const allowed=ctrl?["z","y","0","=","+","-","e","w","f","s"]:
+          ["escape"," ","f","c","e","r","t","y"]
+        if(!allowed.includes(k)||alt||shift&&k!=="e"&&k!=="z")return
+      }
       if(layerShortcut(x,e,k,ctrl,shift,alt))return
       if(k==="escape"){
         if(x.menu)x.setMenu(null)

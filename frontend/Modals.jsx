@@ -2,8 +2,10 @@ import React,{useState,useEffect,useRef} from "react"
 import {ArrowRight,Keyboard,FolderOpen,SlidersHorizontal,Star,CheckCircle,
   MagnifyingGlass,DownloadSimple,Sparkle,LockSimple,Plus,ClockCounterClockwise,Check,Camera,WarningCircle,Images} from "@phosphor-icons/react"
 import {Dialog,Button,Tick,Busy,Range} from "./shared"
-import {LABELS,portraitRows,colorRows,postRows,clothRows,sceneRows,perspectiveRows,expandRows} from "./parameters"
+import {LABELS,portraitRows,colorRows,postRows,clothRows,imageSections,perspectiveRows,expandRows} from "./parameters"
 import {FaceGroups} from "./FaceGroups"
+import {ImageTaskDialog} from "./ImagePanel"
+import {imageTasks} from "./imageSchema"
 import {call} from "./bridge"
 import {features,ProjectName,dateText} from "./Home"
 import {ExportDialog,PresetDialog,SyncDialog} from "./Dialogs"
@@ -14,7 +16,8 @@ import {UniformDialog} from "./AdvancedColor"
 const taskRows=[
   ...portraitRows.flatMap(([title,rows])=>rows.map(r=>[r,"portrait","人像 · "+title])),
   ...colorRows.flatMap(([title,rows])=>rows.map(r=>[r,"color","调色 · "+title])),
-  ...sceneRows.map(r=>[r,"image","图像 · 背景调整"]),
+  ...imageSections.flatMap(([title,rows])=>[[[title,title],"image","图像美化"],...rows.map(r=>[r,"image","图像 · "+title])]),
+  ...Object.entries(imageTasks).map(([id,title])=>[["task-"+id,title],"image","图像 · 编辑草稿"]),
   ...clothRows.map(r=>[r,"clothes","衣物"]),
   ...postRows.map(r=>[r,"post","后调色"])
   ,...perspectiveRows.map(r=>[r,"color","调色 · 透视矫正"])
@@ -44,7 +47,7 @@ function Search({ctx:x}) {
       <input autoFocus className="wide-input" placeholder="搜索控件或工具，如磨皮、曝光、裁剪" value={q}
         onChange={e=>{setQ(e.target.value);setIndex(0)}} onKeyDown={e=>{
           if(e.nativeEvent.isComposing)return
-          if(e.key==="Enter")activate(index)
+          if(e.key==="Enter"){e.preventDefault();e.stopPropagation();activate(index)}
           if(e.key.startsWith("Arrow")){e.preventDefault();setIndex(n=>Math.max(0,Math.min(results.length-1,n+(e.key==="ArrowUp"?-1:1))))}
         }}/>
       <div className="find-list scroll" ref={ref}>{results.map(({name,hint,Icon},i)=><button className={"row "+(i===index?"active":"")} key={i} onClick={()=>activate(i)}>
@@ -94,6 +97,7 @@ function Help({x}) {
     <Tick checked={x.autoImport} onClick={()=>x.setPrefs("import-auto",!x.autoImport)}>导入时应用一键精修</Tick>
     <Tick checked={x.recursive} onClick={()=>x.setPrefs("recursive",!x.recursive)}>导入文件夹时包含子文件夹</Tick>
     <Tick checked={x.showLabels} onClick={()=>x.setPrefs("labels",!x.showLabels)}>显示工具名称</Tick>
+    <Tick checked={x.railLabels} onClick={()=>x.setPrefs("rail-labels",!x.railLabels)}>显示右侧功能名称</Tick>
     <p className="hint">项目单击选中，双击打开。用 Ctrl 或 Shift 多选，右键可创建副本。双击滑杆复位，单击数值输入。导出按照原始分辨率及裁剪结果重新计算。</p>
     <div className="shortcut-list">{keys.map(([name,key])=><div key={name}><span>{name}</span><kbd>{key}</kbd></div>)}</div>
     <p className="hint">预览最长边 2048 像素。联机拍摄监看指定文件夹，需要相机配套软件将照片保存到该文件夹。像素助手支持本地工具搜索。</p>
@@ -135,6 +139,7 @@ export function Modals(x) {
   if(d==="help")return <Help x={x}/>
   if(d==="tasks")return <TaskList close={close}/>
   if(d==="faces"||d.assign)return <FaceGroups key={item?.id} x={x} assign={d.assign}/>
+  if(d.imageTask)return <ImageTaskDialog key={d.imageTask} x={x} task={d.imageTask}/>
   if(d.info)return <InfoDialog {...d} close={close}/>
   if(d.offline)return <Dialog title={d.offline.offline==="changed"?"原片已更改":"找不到原片"} close={close}>
     <div className="dialog-body"><p className="path">{d.offline.path}</p><p className="hint">重新选择原片可以保留编辑参数。文件名或内容变化时请核对人脸和手动笔触的位置。</p></div>

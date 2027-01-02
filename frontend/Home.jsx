@@ -10,7 +10,7 @@ import {call,readSaved,store} from "./bridge"
 
 export const features=[
   ["AI 补光","portrait",Sun,"脸部提亮，柔化阴影","fill"],
-  ["证件照换背景","image",SelectionBackground,"一键分离人像与背景","backdrop"],
+  ["证件照换背景","image",SelectionBackground,"选择底色、透明背景或本地图片","backdrop"],
   ["AI 点修","pointer",CursorClick,"点选人脸、服装或背景"],
   ["质感磨皮","portrait",UserFocus,"保留纹理，柔化肤质","smooth"],
   ["局部追色","local",Drop,"给选区匹配参考色彩","match"],

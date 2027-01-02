@@ -3,6 +3,7 @@ export const LOOKS={clean:"自然通透",cream:"柔光奶油",jade:"青橙电影
 // Each compound belongs to one group. A child value is a saved preference, not an independent effect.
 export const nested={
   creaseTop:["topCoarse","topDetail"],creaseBottom:["bottomCoarse","bottomDetail"],
+  bgClean:["bgCleanStrength","bgWall","bgFloor"],bgSmooth:["bgBalanceStrength","bgLevel"],
   clothEdge:["edgeProtect"],bgCrease:["bgCoarse","bgDetail"],
   repair:["repairAcne","repairSpot","repairDetail"],bags:["keepEyeRoll"],beard:["beardBlue","beardStubble"],
   denoise:["denoiseDetail"],vignette:["vignetteMid"],
@@ -108,18 +109,36 @@ export const postRows=[["postExposure","曝光",-300,300,"","ev"],["postContrast
   ["postWarmth","色温",-100,100,"temp"],["postTint","色调",-100,100,"magenta"],
   ["postVibrance","鲜艳度",-100],["postSaturation","饱和度",-100],["postFade","褪色"]]
 export const postFineKeys=["curves","levels","paramCurve","curveRanges","hsl","grade"]
-export const sceneRows=[["blur","镜头虚化"],["bgEnhance","背景增强"],["bgLight","背景明暗",-100],["bgSat","背景饱和度",-100],["bgSmooth","纯色背景光影均匀"],["bgClean","纯色背景祛瑕疵"],
+export const sceneRows=[
+  ["bgMistake","纯色背景祛穿帮",0,100,"toggle"],["bgClean","纯色背景祛瑕疵",0,100,"toggle"],
+  child("bgCleanStrength","祛瑕疵程度",100),child("bgWall","背景",100),child("bgFloor","地面",100),
+  ["bgSmooth","纯色背景光影均匀",0,100,"toggle"],child("bgBalanceStrength","程度",100),["bgLevel","明度",-100],
+  ["bgDeband","纯色背景祛色彩断层",0,100,"toggle"],["bgEnhance","背景增强"],
+  ["blur","镜头虚化"],["bgLight","背景明暗",-100],["bgSat","背景饱和度",-100],
   ["bgCrease","背景布祛褶皱"],child("bgCoarse","祛粗褶皱",100),child("bgDetail","祛细褶皱",100)]
+export const backRows=[["backEdge","边缘调整",-100],child("backOpacity","不透明度",100),
+  ["backSpill","祛背景色反光",0,100,"toggle"],["backShadow","原图阴影程度"],["shadowAmount","阴影不透明度"],
+  ["shadowBlur","阴影虚化"],["shadowRange","虚化范围"],["shadowGradient","渐变"],
+  ["shadowX","阴影水平位移",-100],["shadowY","阴影垂直位移",-100],
+  child("shadowDistance","阴影纵深",20,-100),child("shadowAngle","投射方向",5,-100)]
+export const skyRows=[["skyPosition","垂直位置",-100],["skyX","水平位置",-100],["skyAngle","角度",-180,180],
+  ["skyEdge","边缘过渡"],["skyFade","天空渐变"],["skyTemp","色温",-100,100,"temp"],["skyTint","色调",-100,100,"magenta"],
+  ["skySat","饱和度",-100],["skyLight","亮度",-100],["skyBlur","虚化"],child("skyOpacity","不透明度",100),
+  ["skyScene","景物色彩（偏向天空）",-100],["skyPerson","人物色彩（偏向天空）",-100],
+  ["skyReflect","景物反射",-100],["skyWaterBlur","景物水效虚化"]]
+export const imageSections=[["背景调整",sceneRows],["证件照换背景",backRows],["换天空",skyRows]]
+export const backKeys=["backdrop","backImage","backName","backThumb","backdropB","backTransparent","backKeep","backBlend","backFill","backRetain","retainBlend","shadowType","shadowBlend",...backRows.map(r=>r[0])]
+export const skyKeys=["sky","skyName","skyThumb","skyTurn","skyFlip","skyMirror",...skyRows.map(r=>r[0])]
 export const sceneStart=Object.fromEntries([...clothRows,...sceneRows].map(([key,,,,,,start=0])=>[key,start]))
 export const perspectiveRows=[["vertical","垂直",-100],["horizontal","水平",-100],["tilt","旋转",-100,100,"","tenths"],["aspect","长宽比",-100],["scale","缩放",50,200,"","percent",100],["moveX","水平偏移",-100],["moveY","垂直偏移",-100]]
 export const expandRows=[["extendLeft","向左扩展",0,50,"","percent"],["extendRight","向右扩展",0,50,"","percent"],["extendTop","向上扩展",0,50,"","percent"],["extendBottom","向下扩展",0,50,"","percent"]]
-export const cropKeys=["rotate","ratio","mirror","flipY","cropZoom","cropX","cropY","angle","customRatio","extendMode","extendColor",...expandRows.map(r=>r[0])]
+export const cropKeys=["rotate","ratio","mirror","flipY","cropZoom","cropX","cropY","angle","customRatio","cropFree","extendMode","extendColor",...expandRows.map(r=>r[0])]
 const keys=rows=>rows.map(x=>x[0])
 export const PERSON=portraitRows.flatMap(g=>keys(g[1])).filter(k=>k!=="shapeGuard")
 export const GROUPS={
   "人像精修":[...portraitRows.flatMap(g=>keys(g[1])),"profiles","lipSwatch","cheekSwatch","browSwatch"],
   "光影与色彩":[...colorRows.flatMap(g=>keys(g[1])),"style","strength","cube","auto","awb","autoExposure","aiLook","aiAmount","aiRange","cameraLook","cameraAmount","cameraAuto","curveRanges","toneLayers","zoneOrder","fixedZones","reference","referenceName","referenceThumb","match","curves","levels","hsl","grade","paramCurve","wbSample","selective","colorEditor","calibration","unify","wbType","toneZones","lens",...keys(perspectiveRows)],
-  "背景调整":[...keys(sceneRows),"backdrop","backImage","backName","backThumb","backdropB","backOpacity","backEdge","backShadow","sky","skyOpacity","skyPosition"],
+  "背景调整":[...keys(sceneRows),...backKeys,...skyKeys],
   "衣物美化":keys(clothRows),
   "后期调色":[...keys(postRows),"postFine","postMasks"],
   "构图裁剪":cropKeys,
@@ -129,6 +148,7 @@ export const GROUPS={
 export const TRANSFER=Object.keys(GROUPS).slice(0,5)
 export const PRESET_FIELDS=[...TRANSFER,"局部调色"]
 export const LABELS=Object.fromEntries([...portraitRows.flatMap(g=>g[1]),...colorRows.flatMap(g=>g[1]),...clothRows,...postRows,...sceneRows,...perspectiveRows,...expandRows,
+  ...backRows,...skyRows,["backTransparent","透明背景"],["shadowType","增加阴影"],["skyTurn","天空旋转"],
   ["postFine","后期调色"],["postMasks","后期局部调整"],
   ["cameraAmount","相机风格程度"],["aiAmount","AI 色彩程度"],["autoExposure","AI 校准曝光"],["awb","自动白平衡"],["toneLayers","预设蒙版"],["toneZones","分区调色"],["lookMix","滤镜保留"],["colorEditor","色彩编辑器"],["selective","可选颜色"],["calibration","原色校准"],["lens","畸变矫正"],["unify","多图色彩统一"],
   ["auto","AI 校准"],["style","滤镜"],["strength","滤镜程度"],["hsl","HSL"],["backdrop","证件照换背景"],["match","参考图追色"],["masks","局部调色"],["layers","创意图层"],["strokes","手动修图"],["curves","曲线"],["levels","色阶"],["grade","颜色分级"],["paramCurve","参数曲线"],["wbSample","吸管白平衡"],["cropZoom","裁剪"],["ratio","裁剪比例"],["rotate","旋转"],["angle","角度"],["mirror","镜像"],["flipY","垂直翻转"],["cropX","水平位置"],["cropY","垂直位置"],["profiles","人像分组"],["faces","单人精修"],["backImage","更换背景"],["sky","换天空"]
@@ -159,7 +179,10 @@ export function syncParams(source,target,groups){
       if(source[key]===undefined)delete params[key]
       else params[key]=source[key]
     }
-    if(group==="人像精修")delete params.faces
+    if(group==="人像精修"){
+      delete params.faces
+      delete params.matchFaceGroups
+    }
   }
   return params
 }

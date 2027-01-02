@@ -25,6 +25,7 @@ BUILD = ROOT / "build" / "public-release"
 HEIF = "pi_heif-1.4.0-cp311-cp311-win_amd64.whl"
 HEIF_HASH = "9b568e747e31dfc4ca09d5464e8d9475eb5958bf5289767c38280920f6454ba0"
 WEIGHTS = {
+    "groups.onnx":"39518c3ee4e09e02f65c610997b61880e8af4c0ba6cbeb54ba75fbb720ab8399",
     "face.task":"64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
     "garment.onnx":"e7f3d80bdc4160d14b93a46d6e9190bcdaebf9248d0a4512ac22a2c61188420f",
     "hand.task":"fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
@@ -200,11 +201,15 @@ def stage(output,version,study=True):
 
 在主页点「照片导入」或拖入照片。照片由本地引擎处理，导出时另存副本。
 在单视图按住照片可查看原片。Shift + A 预览和修改人物分组。
+打开「人像 → 面部重塑」拖动「瘦脸」，松开后查看高清结果。按 Esc 取消本次拖动。
+按 C 打开裁剪。拖动任意边或角点调整裁剪框，选择「自由尺寸」可以只调整一条边。按 Enter 确认，按 Esc 取消。
+在「人像 → 祛除瑕疵 → 面部祛纹」中调节「祛眼周纹」。点击链条可分开调左右眼，双击标题重置双眼。
 Ctrl + W 打开局部。Ctrl + Shift + S 选择要同步的蒙版。
 Ctrl + Shift + E 打开后调色。Shift + E 设置导出尺寸、大小和水印。
 Ctrl + Z 撤销。Ctrl + Alt + Z 撤销整批同步。
 
-需要 Microsoft Edge WebView2 运行时。显卡兼容问题可用「像素雪糕.exe --cpu」启动。
+需要 Microsoft Edge WebView2 和 Visual C++ x64 运行库。实时脸型预览在 WebGL 2 不可用时自动回退。
+如遇肤质模型的显卡兼容问题，可用「像素雪糕.exe --cpu」启动。
 项目库保存在 %LOCALAPPDATA%\\{profile}，卸载不会清除项目、原片和导出文件。
 安装包不含演示人物照片或原版应用。{origin}
 第三方依赖与模型各自适用其原有许可，详见 licenses 和 runtime。

@@ -93,12 +93,12 @@ function Thumbnail({row,index,sel,big,proof,onDouble,onContext}) {
     </div>}
   </button>
 }
-export function Filmstrip({sel,lib,proofs,context,add,view,chooseView,onPick,original,setOriginal,held,photo,onDouble}) {
+export function Filmstrip({sel,lib,proofs,context,add,view,chooseView,onPick,original,setOriginal,held,photo,onDouble,crop}) {
   const track=useRef(null)
   useEffect(()=>{
     track.current?.querySelector(".current")?.scrollIntoView({block:"nearest",inline:"nearest"})
   },[sel.item?.id,sel.order,sel.reverse])
-  return <div className="filmstrip">
+  return <div className="filmstrip" inert={!!crop}>
     <FilterBar sel={sel}/>
     <div className="film-head row">
       <PhotoMenus sel={sel} add={add} onPick={onPick}/>

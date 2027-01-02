@@ -7,6 +7,7 @@ import {basisText,presetReference,resolveSaved,applicable,mixRecipe,sourceNames,
 import {GROUPS,TRANSFER,LABELS,groups as people,parentOf,LOOKS} from "./parameters"
 import {maskRows,label as selectionLabel} from "./localMasks"
 import {mergeFace} from "./faceSchema"
+import {imageSummary} from "./imageSchema"
 
 const sessions=new WeakMap()
 const names=v=>[...new Set(v)]
@@ -19,10 +20,12 @@ const categoryList=(custom,local,presets)=>{
 const wheelNames={shadow:"阴影",mid:"中间调",high:"高光",all:"全局"}
 function SettingsList({values,skip=[]}){
   const v=values||{}
-  const list=Object.entries(LABELS).filter(([k])=>!skip.includes(k)&&typeof v[k]==="number"&&(v[k]||parentOf[k]||k==="lookMix")&&(!parentOf[k]||v[parentOf[k]]))
+  const images=imageSummary(v)
+  const list=Object.entries(LABELS).filter(([k])=>k!=="skyTurn"&&!skip.includes(k)&&typeof v[k]==="number"&&(v[k]||parentOf[k]||k==="lookMix")&&(!parentOf[k]||v[parentOf[k]]))
   const complex=["hsl","paramCurve","curves","curveRanges","selective","grade","calibration","colorEditor"].some(k=>v[k])
   return <div className="recipe-readings">
-    {!list.length&&!complex&&<span>无额外调整</span>}
+    {!list.length&&!complex&&!images.length&&<span>无额外调整</span>}
+    {images.map(label=><span key={label}>{label}</span>)}
     {v.colorEditor&&<span>色彩编辑器 · 色相 {v.colorEditor.h||0} / 饱和度 {v.colorEditor.s||0} / 明亮度 {v.colorEditor.l||0}</span>}
     {list.map(([k,label])=><span key={k}>{label} {["exposure","postExposure"].includes(k)?(v[k]/100).toFixed(2)+" EV":v[k]+(k==="lookMix"?"%":"")}</span>)}
     {v.hsl&&Object.entries(v.hsl).map(([i,triplet])=><span key={"hsl"+i}>{["红","橙","黄","绿","青","蓝","紫","洋红"][i]}色 HSL {triplet.join(" / ")}</span>)}
@@ -128,7 +131,7 @@ function PresetGrid({x,groups,initial,initialId,scope,resolve,channel,choose,clo
         if(images[key+r.id])continue
         try{
           const s=resolve(r)
-          const params=mixRecipe(s.base,r,s.mix,s.scope,s.face)
+          const params=mixRecipe(s.base,s.recipe,s.mix,s.scope,s.face)
           const src=await call("proof",{path:x.item.path,modified:x.item.modified,params,compare:true})
           if(cancelled)return
           setImages(prev=>({...prev,[key+r.id]:src}))
@@ -222,7 +225,7 @@ export function Presets(x){
   const reference=showSession?session:x.item?.applied
   const disabled=!x.item||x.item.offline
   const file=useRef()
-  const scoped=(x.page==="gallery"?"所有人":x.scope)
+  const scoped=(x.page==="gallery"||x.autoScope?"所有人":x.scope)
   const all=useMemo(()=>categoryList(custom,local,x.presets),[custom,local,x.presets])
   const groups=useMemo(()=>{
     const keyword=q.trim().toLowerCase()
@@ -250,7 +253,8 @@ export function Presets(x){
       if(!apply&&(!refresh||found))setLocal(result)
       if(apply&&session&&currentParams.current===x.item?.params){
         const replacement=Object.values(categoryList(false,result,[])).flat().find(row=>row.id===session.recipe.id)
-        if(replacement)commit({...session,recipe:{...replacement,forcedMedian:sample===-2}})
+        if(replacement)commit({...session,recipe:{...replacement,forcedMedian:sample===-2,
+          sourceGroups:{...session.recipe.sourceGroups,...replacement.sourceGroups}}})
       }
       if(refresh&&found){
         switchTab(false);mode("all")
@@ -281,8 +285,8 @@ export function Presets(x){
   }
   function commit(s,token){
     const params=mixRecipe(s.base,s.recipe,s.mix,s.scope,s.face)
-    if(!token&&s.recipe.sourceGroups&&params.faceGroups!==s.base.faceGroups)
-      x.notify("已沿用原片的人物分组，按 Shift + A 可修改")
+    if(!token&&params.faceGroups!==s.base.faceGroups)
+      x.notify("已按人物分组应用预设，按 Shift + A 可修改")
     sessions.set(params,s)
     x.edit(()=>params,token,(token?"调整预设 · ":"应用预设 · ")+s.recipe.name,presetReference(s))
     x.showMask(null)
@@ -293,7 +297,8 @@ export function Presets(x){
     const compatible=same&&session.recipe.id===recipe.id
     const base=compatible?session.base:x.item.params
     const mix=compatible&&recipe.id===session.recipe.id?session.mix:{...defaultMix,channel}
-    return {row:x.item.id,recipe,base,mix,scope:scoped,face:x.face}
+    const targets={...x.hints,...recipe.sourceGroups}
+    return {row:x.item.id,recipe:{...recipe,sourceGroups:targets},base,mix,scope:scoped,face:x.face}
   }
   function choose(recipe){
     if(disabled||resolving&&(!custom||recipe.adaptive))return
@@ -301,7 +306,7 @@ export function Presets(x){
     if(recipe.missing){x.notify("此预设缺少本机参数，请在原版使用后点击刷新");return}
     const exclusive=exclusiveGroups(recipe)
     if(exclusive.length){
-      const assignments=x.item.params.faceGroups||{}
+      const assignments={...x.hints,...recipe.sourceGroups,...x.item.params.faceGroups}
       const group=scoped==="单人"?assignments[x.face]:scoped
       const hint="仅对「"+exclusive.join("、")+"」分组生效，按 Shift + A 指定人物"
       if(scoped!=="所有人"&&!exclusive.includes(group)){x.notify(hint);return}

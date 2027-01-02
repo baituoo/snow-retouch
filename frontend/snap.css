@@ -4,13 +4,13 @@
    280 DIP editor seen in the full-size color and mask panels. */
 @media(min-width:1000px){
   .studio{--side:280px;--rail:48px}
-  .studio.with-labels{--rail:64px}
+  .studio.rail-labels{--rail:64px}
 }
 @media(min-width:1000px) and (min-height:890px){
-  .studio.with-labels .rail-item{height:56px;font-size:12px}
-  .studio.with-labels .rail-item i{width:32px;height:32px}
-  .studio.with-labels .rail-item.separated{margin-top:22px}
-  .studio.with-labels .rail-item.separated:before{top:-14px;width:32px}
+  .studio.rail-labels .rail-item{height:56px;font-size:12px}
+  .studio.rail-labels .rail-item i{width:32px;height:32px}
+  .studio.rail-labels .rail-item.separated{margin-top:22px}
+  .studio.rail-labels .rail-item.separated:before{top:-14px;width:32px}
 }
 @media(max-width:1050px){
   .studio .project-label{max-width:11vw}
@@ -94,3 +94,10 @@
   .rail-container .rail-item.separated{margin-top:9px}
   .rail-container .rail-item.separated:before{top:-6px}
 }
+
+.studio.rail-labels .edit-workspace{--rail:64px}
+.rail-labels .rail-container .rail-item{width:calc(var(--rail) - 6px);background:transparent;white-space:nowrap}
+.rail-labels .rail-container .rail-item:is(:hover,.chosen) i{background:#414141}
+.rail-labels .rail-container .rail{gap:6px}
+@media(max-width:999px){.studio.rail-labels .edit-workspace{--rail:52px}}
+@media(max-width:719px){.studio.rail-labels .edit-workspace{--rail:48px}}

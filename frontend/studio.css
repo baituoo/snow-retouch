@@ -16,7 +16,7 @@
 .tool.zoom-tool{min-width:61px}
 .tool:hover,.tool.selected{background:#3e3e3e;color:white}
 .tool span,.rail-item span{display:none}
-.with-labels .tool span,.with-labels .rail-item span{display:block}
+.with-labels .tool span,.rail-labels .rail-item span{display:block}
 .with-labels .tool{height:52px;min-width:55px}
 .with-labels .tool b{height:19px}
 .right-tools{flex-shrink:0}
@@ -37,12 +37,6 @@
 .divider{width:18px;position:absolute;top:0;bottom:0;transform:translateX(-50%);display:grid;place-items:center;cursor:ew-resize;touch-action:none}
 .divider:before{content:"";width:2px;background:white;box-shadow:0 1px 4px #0006;position:absolute;top:0;bottom:0}
 .divider span{display:flex;align-items:center;justify-content:center;border-radius:18px;width:33px;height:33px;color:#292929;background:white;box-shadow:0 2px 8px #0005;position:absolute;gap:1px}
-.crop-grid{position:absolute;inset:0;cursor:move;border:1px solid #fffe;background:linear-gradient(90deg,transparent calc(100% - 1px),#fff7 0) left top/33.333% 100%,linear-gradient(0deg,#fff7 1px,transparent 0) left top/100% 33.333%}
-.crop-grid>i{position:absolute;width:17px;height:17px;border:3px solid white}
-.crop-grid .tl{top:-2px;left:-2px;border-bottom:none;border-right:none;cursor:nwse-resize}
-.crop-grid .tr{top:-2px;right:-2px;border-bottom:none;border-left:none;cursor:nesw-resize}
-.crop-grid .bl{bottom:-2px;left:-2px;border-top:none;border-right:none;cursor:nesw-resize}
-.crop-grid .br{bottom:-2px;right:-2px;border-top:none;border-left:none;cursor:nwse-resize}
 .guide,.guide:before{position:absolute;display:block}
 .guide:before{content:"";background:#36c6f5;box-shadow:0 0 1px #0008}
 .guide.v{top:0;bottom:0;width:9px;margin-left:-4px;cursor:ew-resize}
@@ -93,9 +87,13 @@
 .rail-item:hover{background:#333;color:#eee}
 .rail-item.separated{margin-top:12px}
 .rail-item.separated:before{content:"";position:absolute;top:-9px;width:22px;height:1px;background:#353535}
-.with-labels .rail-item{width:calc(var(--rail) - 4px);height:48px}
-.with-labels .rail-item.chosen{background:transparent}
-.with-labels .rail-item.chosen i{background:#3d3d3d}
+.rail-labels .rail-item{width:calc(var(--rail) - 4px);height:48px}
+.rail-labels .rail-item.chosen{background:transparent}
+.rail-labels .rail-item.chosen i{background:#3d3d3d}
+.rail-options{position:fixed;z-index:1000;width:108px;padding:1px 0;background:#414141;border:1px solid #585858;box-shadow:0 3px 12px #0006;color:#eee;font-size:12px}
+.rail-options button{width:100%;height:32px;display:flex;align-items:center;padding:0 8px;gap:3px;color:inherit}
+.rail-options i{width:18px;display:grid;place-items:center}
+.rail-options button:hover,.rail-options button:focus-visible{background:#565656}
 .rail-container .btn.icon{flex:none}
 .hover-nav{position:fixed;right:calc(var(--rail) - 3px);min-width:140px;max-height:82vh}
 .adjustments{display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -198,7 +196,7 @@
 .project-option{height:55px;background:#323232}
 @media(max-width:1100px){.top-actions .optional{display:none}.project-label{max-width:12vw}.top-pages .btn{min-width:72px}.controls-card{padding:8px 9px}.tool-choices button{font-size:11px}.top-pages{gap:1px}}
 @media(max-width:920px){.project-label,.save-state{display:none}.top-pages .btn{min-width:62px;padding:0 4px;font-size:13px}.top-actions>.btn.primary{min-width:62px}.controls-card{padding:7px}.studio .rail-item{font-size:10px}.people-grid{gap:5px 3px}.panel-footer{gap:4px}.panel-footer .btn{font-size:11px}.tone-intro .btn{font-size:11px}}
-@media(max-height:730px){.panel-title{height:37px}.people-grid{gap:5px;padding-bottom:4px}.nav-tabs{margin-bottom:6px;height:35px}.rail-container .rail{gap:3px}.with-labels .rail-item{height:42px}.rail-item.separated{margin-top:9px}.rail-item.separated:before{top:-7px}}
+@media(max-height:730px){.panel-title{height:37px}.people-grid{gap:5px;padding-bottom:4px}.nav-tabs{margin-bottom:6px;height:35px}.rail-container .rail{gap:3px}.rail-labels .rail-item{height:42px}.rail-item.separated{margin-top:9px}.rail-item.separated:before{top:-7px}}
 
 .layer-settings .dark-select{margin-top:9px;background:#484848;font-size:12px;border-color:#555}
 .layer-settings>.row{gap:7px}
@@ -253,4 +251,3 @@
 .tone-body:disabled{opacity:.55}
 .tone-body>.tone-intro:first-child{padding-top:0;padding-bottom:6px}
 .tone-body>.tone-intro:not(:first-child){padding:8px 10px}
-

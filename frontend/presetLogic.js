@@ -6,6 +6,7 @@ import lookGroups from "../app/look_catalog.json"
 import cameraControls from "../app/camera_controls.json"
 import {measuredAt} from "./aiAmount"
 import {transferParams} from "./transferLogic"
+import {builtInSky} from "./imageSchema"
 
 const [portrait,color,back,clothes,post]=TRANSFER
 const geometry=new Set(["lens",...perspectiveRows.map(row=>row[0])])
@@ -459,12 +460,14 @@ export function mixRecipe(base,recipe,mix,scope="所有人",face=-1){
   const source=recipe.params
   const fields=applicable(recipe,mix.channel)
   const exclusive=exclusiveGroups(recipe)
-  if(scope==="所有人"&&!exclusive.length&&recipe.sourceGroups&&source.profiles&&
+  if(recipe.sourceGroups&&(source.profiles||!["单人","所有人"].includes(scope))&&
       fields.includes(portrait)&&mix.portrait>0){
     // Only add an unassigned match from this image. The empty string is a
     // deliberate "未指定" selection and must survive later preset changes.
     const additions=Object.entries(recipe.sourceGroups).filter(([id,name])=>
-      /^\d{1,3}$/.test(id)&&["女","男"].includes(name)&&!Object.hasOwn(base.faceGroups||{},id))
+      /^\d{1,3}$/.test(id)&&["女","男","儿童","长辈女","长辈男"].includes(name)&&!Object.hasOwn(base.faceGroups||{},id)&&
+      (!exclusive.length||exclusive.includes(name))&&
+      (scope==="单人"?Number(id)===face:scope==="所有人"||scope===name))
     if(additions.length)base={...base,faceGroups:{...Object.fromEntries(additions),...base.faceGroups}}
   }
   let out={...base}
@@ -480,7 +483,7 @@ export function mixRecipe(base,recipe,mix,scope="所有人",face=-1){
     if(!Object.keys(out.faces||{}).length)delete out.faces
     return out
   }
-  const sceneKeys=["bgClean","bgEnhance","bgCrease","bgCoarse","bgDetail","crease","fold","creaseTop","topCoarse","topDetail",
+  const sceneKeys=["bgMistake","bgClean","bgCleanStrength","bgWall","bgFloor","bgSmooth","bgBalanceStrength","bgLevel","bgDeband","bgEnhance","bgCrease","bgCoarse","bgDetail","crease","fold","creaseTop","topCoarse","topDetail",
     "creaseBottom","bottomCoarse","bottomDetail","clothEdge","edgeProtect","stain","clothSweat"]
   if(recipe.tag===4&&mix.channel==="all"&&mix.portrait>0){
     const blended=portraitBlend(base,source,sceneKeys,mix.portrait/100)
@@ -556,12 +559,12 @@ export function mixRecipe(base,recipe,mix,scope="所有人",face=-1){
 // Keep region names, mask operations and their adjustments. The project
 // already owns the editable strokes, so never duplicate their geometry
 // or imported reference photos in this read-only description.
-const omittedFields=new Set(["cameraAuto","aiRange","cube","backImage","backName","backThumb","sky",
+const omittedFields=new Set(["cameraAuto","aiRange","cube","backImage","backName","backThumb","sky","skyName","skyThumb",
   "reference","referenceName","referenceThumb","unify","faces","faceGroups","strokes","points"])
 function summaryValue(value){
   if(Array.isArray(value))return value.map(summaryValue)
   if(!value||typeof value!=="object")return value
-  return Object.fromEntries(Object.entries(value).filter(([k])=>!omittedFields.has(k)).map(([k,v])=>[k,summaryValue(v)]))
+  return Object.fromEntries(Object.entries(value).filter(([k,v])=>!omittedFields.has(k)||k==="sky"&&builtInSky.has(v)).map(([k,v])=>[k,summaryValue(v)]))
 }
 export function presetReference({recipe:r,scope,face,mix}){
   const keys=["name","id","kind","tag","ai","fields","basis","samples","sampleIndex","look","lookNo","cameraNo","lookAmount",

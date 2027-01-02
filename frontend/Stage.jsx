@@ -12,6 +12,9 @@ import {usePhotoTouch} from "./photoTouch"
 import {LayerCanvas} from "./LayerCanvas"
 import {useOriginalPress,ReferencePane} from "./Comparison"
 import {selectionRead} from "./bridge"
+import {cropRect,cropGesture,dragCrop} from "./cropGeometry"
+import {CropPhoto,CropFrame,CropSize} from "./CropFrame"
+import {ShapePreview} from "./ShapePreview"
 export {useProof} from "./proof"
 
 const bound=(n,a,b)=>Math.max(a,Math.min(n,b))
@@ -73,7 +76,7 @@ function Tools({x,fit,scale,percent,one}){
         {x.page==="creative"&&x.tab==="creative"&&<button className={"tool "+(x.moveLayer?"selected":"")} title="移动图层 · V" onClick={()=>x.setMoveLayer(true)}>
           <ArrowsOutCardinal size={19}/><span>移动</span>
         </button>}
-        {toolList.map(([id,name,Icon,key])=><button key={id} title={label(name,key)}
+        {toolList.filter(([id])=>!x.crop||id==="pan"||id==="guides").map(([id,name,Icon,key])=><button key={id} title={label(name,key)}
           className={"tool "+((x.tool===id&&!(id==="pan"&&x.page==="creative"&&x.moveLayer))||id==="guides"&&guides.length?"selected ":"")+(id==="pointer"?"pointer-tool":"")}
           onClick={()=>x.page==="creative"&&id==="pan"&&x.tab==="creative"?x.setMoveLayer(false):choose(id)}>
           <Icon size={19} weight={x.tool===id?"regular":"light"}/><span>{name}</span>
@@ -90,7 +93,7 @@ function Tools({x,fit,scale,percent,one}){
       <Button onClick={()=>setGuides(["h","v"].flatMap(dir=>[1/3,2/3].map(pos=>({dir,pos}))))}>三分线</Button>
       <Button onClick={()=>setGuides([])}>清除参考线<kbd>Alt+R</kbd></Button>
     </div>}
-    <div className="tool-group row right-tools">
+    {!x.crop&&<div className="tool-group row right-tools">
       <div className={"reset-split row "+(menu==="reset"?"expanded":"")} ref={resetButton}>
         <button className="tool reset-main" title="重置所有效果" disabled={!x.item||!!x.item.offline}
           onClick={()=>{setMenu("");x.reset()}}><ArrowCounterClockwise size={23}/><span>重置效果</span></button>
@@ -105,7 +108,7 @@ function Tools({x,fit,scale,percent,one}){
         </React.Fragment>)}
       </div>,document.body)}
       {!shelf&&<button className="tool" title="预设 · Shift + S" onClick={()=>{setMenu("");setPrefs("shelf",true)}}><Cube size={19} weight="duotone"/><span>预设</span></button>}
-    </div>
+    </div>}
   </div>
 }
 
@@ -119,24 +122,27 @@ export function Stage(x) {
   const [room,setRoom]=useState({width:800,height:600})
   const [move,setMove]=useState({zoom:1,x:0,y:0})
   const [point,setPoint]=useState(null)
+  const crop=x.crop
   const cancelLayer=useRef(null)
   const {zoom,x:dx,y:dy}=move
   const reference=view==="reference"&&!mask
   const dual=reference||view==="dual"&&!mask
   const peek=useOriginalPress(x.setOriginal,[item?.id,view,tool,mask,tab,focus,!!x.dialog].join("|"))
-  const w=photo.width||item?.width||1,h=photo.height||item?.height||1
-  const roomy=x.page==="refine"&&!dual&&!focus&&room.width>580
+  const isCrop=!!crop
+  const w=isCrop?crop.rect.bw:(photo.width||item?.width||1),h=isCrop?crop.rect.bh:(photo.height||item?.height||1)
+  const roomy=!isCrop&&x.page==="refine"&&!dual&&!focus&&room.width>580
   const padding=roomy?Math.min(.265,Math.max(0,(room.width-580)/900)):0
-  const fitScale=Math.min(room.width*(1-padding)/w,room.height*(1-padding*.45)/h)
+  const fitScale=isCrop?Math.min(Math.max(1,room.width-40)/w,Math.max(1,room.height-40)/h):
+    Math.min(room.width*(1-padding)/w,room.height*(1-padding*.45)/h)
   const fitWidth=Math.max(1,Math.round(w*fitScale)),fitHeight=Math.max(1,Math.round(h*fitScale))
   const pixels=window.devicePixelRatio||1
   const displayed=fitScale*zoom,percent=Math.round(displayed*pixels*100)
-  const isCrop=tab==="crop"&&x.page==="refine"
   const picker=["pickWhite","pointColor","pointer","hslPick","colorPick"].includes(tool)
   const isBrush=tool!=="pan"&&!picker&&!panKey&&!original&&(!mask||["paint","erase","linear","radial","smart","free","quick"].includes(tool))&&photo.ready
   const divided=view==="split"&&!original&&!mask&&photo.ready&&!photo.shown&&!isBrush
   const reset=()=>setMove({zoom:1,x:0,y:0})
   const originalSample=useRef(null)
+  const proofImage=useRef(null)
   useEffect(()=>{reset();setRatio(50);setPoint(null);action.current=null},[item?.id])
   useEffect(()=>{
     if(!photo.before)return
@@ -149,7 +155,30 @@ export function Stage(x) {
   },[photo.before])
   useEffect(()=>{if(resetKey.type==="fit")reset();else scale(zoom*(resetKey.type==="in"?1.25:.8))},[resetKey])
   useEffect(()=>setHighRes(zoom>1.35),[zoom])
-  useEffect(()=>setPoint(null),[tool,tab,view,zoom,mask])
+  useEffect(()=>setPoint(null),[tool,tab,view,zoom,mask,item?.id])
+  useLayoutEffect(()=>{reset()},[isCrop])
+  useLayoutEffect(()=>{
+    if(!crop)return
+    const release=()=>{
+      if(action.current?.gesture){
+        action.current.target.style.removeProperty("cursor")
+        action.current=null
+      }
+      crop.live.set(null)
+    }
+    const escape=e=>{
+      if(e.key==="Escape"&&action.current?.gesture){
+        e.preventDefault();e.stopPropagation();release()
+      }
+    }
+    window.addEventListener("blur",release)
+    window.addEventListener("keydown",escape,true)
+    return ()=>{
+      window.removeEventListener("blur",release)
+      window.removeEventListener("keydown",escape,true)
+      release()
+    }
+  },[crop?.live,crop?.params,zoom,fitWidth,fitHeight])
   useLayoutEffect(()=>{
     const obs=new ResizeObserver(entries=>{
       const {width,height}=entries[0].contentRect
@@ -180,6 +209,10 @@ export function Stage(x) {
     const state=action.current
     action.current=null
     if(state?.mode==="paint")state.ctx.clearRect(0,0,state.ctx.canvas.width,state.ctx.canvas.height)
+    if(state?.gesture){
+      state.target.style.removeProperty("cursor")
+      crop?.live.set(null)
+    }
     if(state?.mode==="divide")setRatio(state.ratio)
     if(state?.mode==="guide")setGuides(state.guides)
     setPoint(null)
@@ -187,7 +220,7 @@ export function Stage(x) {
   const touch=usePhotoTouch({scope:[item?.id,view,tool,mask,tab,focus,!!x.dialog].join("|"),
     enabled:!!item&&!!photo.ready,position:move,offset,limit,place,interrupt})
   function wheel(e){
-    if(!item)return
+    if(!item||action.current?.gesture)return
     peek.release()
     const rect=e.currentTarget.getBoundingClientRect()
     scale(zoom*Math.exp(-e.deltaY*.00135),e.clientX-rect.left-rect.width/2,e.clientY-rect.top-rect.height/2)
@@ -210,6 +243,16 @@ export function Stage(x) {
     if(!item||e.button>1||!e.isPrimary||!surface.current||!photo.ready||e.target.closest(".btn"))return
     e.preventDefault()
     setPoint(null)
+    if(isCrop&&!panKey&&e.button===0&&e.target.closest(".crop-grid")){
+      e.currentTarget.focus({preventScroll:true})
+      const box=surface.current.getBoundingClientRect()
+      const handle=e.target.closest("[data-handle]")?.dataset.handle
+      const gesture=cropGesture(crop.params,item.width,item.height,handle,box.width,box.height)
+      e.currentTarget.style.cursor=getComputedStyle(e.target).cursor
+      action.current={gesture,pointerId:e.pointerId,sx:e.clientX,sy:e.clientY,target:e.currentTarget}
+      e.currentTarget.setPointerCapture(e.pointerId)
+      return
+    }
     const split=e.target.closest(".divider")
     const line=e.target.closest("[data-guide]")
     const inside=tap||surface.current.contains(e.target)
@@ -260,9 +303,8 @@ export function Stage(x) {
     if(inside&&sourcePick){
       x.setClone(coords);x.notify("已取样，涂抹目标区域。按住 Alt 可重新取样");return
     }
-    const handle=e.target.closest("[data-handle]")
-    const mode=split?"divide":line?"guide":isBrush&&inside&&e.button===0?"paint":inside&&isCrop&&!panKey&&zoom<=1?(handle?"resize":"crop"):"pan"
-    const state={mode,ratio,guides,pointerId:e.pointerId,sx:e.clientX,sy:e.clientY,dx,dy,guide:+line?.dataset.guide,handle:handle?.dataset.handle,params:item.params}
+    const mode=split?"divide":line?"guide":isBrush&&inside&&e.button===0?"paint":"pan"
+    const state={mode,ratio,guides,pointerId:e.pointerId,sx:e.clientX,sy:e.clientY,dx,dy,guide:+line?.dataset.guide}
     action.current=state
     e.currentTarget.setPointerCapture(e.pointerId)
     if(mode==="pan"&&inside&&view==="single"&&tool==="pan"&&!mask&&!original&&!isCrop&&!photo.shown&&photo.before){
@@ -291,28 +333,20 @@ export function Stage(x) {
     }
     const state=action.current
     if(!state||e.pointerId!==state.pointerId)return
+    const mx=e.clientX-state.sx,my=e.clientY-state.sy
+    if(state.gesture){
+      const patch=dragCrop(state.gesture,mx,my)
+      crop.live.set(patch?cropRect({...state.gesture.params,...patch},item.width,item.height):null)
+      return
+    }
     peek.move(e)
     const [u,v]=pointer(e)
-    const mx=e.clientX-state.sx,my=e.clientY-state.sy
     if(state.mode==="sample")return
-    const cropEdit=(...args)=>{
-      if(e.pointerType==="touch")state.pendingCrop=args
-      else edit(...args)
-    }
     if(state.mode==="pan"){
       if(zoom>1)setMove(constrain(zoom,state.dx+mx,state.dy+my))
     }else if(state.mode==="divide")setRatio(bound(u*100,1,99))
     else if(state.mode==="guide"){
       setGuides(guides.map((g,i)=>i===state.guide?{...g,pos:g.dir==="v"?u:v}:g))
-    }else if(state.mode==="resize"){
-      const s=state.handle.includes("r")?1:-1,t=state.handle.includes("b")?1:-1
-      const d=(s*mx/fitWidth+t*my/fitHeight)*.5
-      cropEdit({cropZoom:bound(Math.round((state.params.cropZoom||100)*(1-d)),100,400)},"cropZoom","缩放裁剪框")
-    }else if(state.mode==="crop"){
-      const p=state.params,rot=(p.rotate||0)%2
-      const a=(rot?item.height:item.width)-w,b=(rot?item.width:item.height)-h
-      if(a||b)cropEdit({cropX:a?bound(Math.round((p.cropX??50)-100*mx/displayed/a),0,100):50,
-        cropY:b?bound(Math.round((p.cropY??50)-100*my/displayed/b),0,100):50},"cropXY","移动裁剪框")
     }else{
       const ctx=state.ctx
       const pos=originalPosition(u,v,item,photo)
@@ -337,10 +371,18 @@ export function Stage(x) {
     const state=action.current
     if(!state||e.pointerId!==state.pointerId)return
     action.current=null
-    if(e.type==="pointerup"){
-      if(state.mode==="sample"&&Math.hypot(e.clientX-state.sx,e.clientY-state.sy)<12)begin(e,true)
-      if(state.pendingCrop)edit(...state.pendingCrop)
+    if(state.gesture){
+      // Windows may coalesce the last move. Read the release position, not
+      // the last painted frame. Lost capture and pointercancel discard it.
+      state.target.style.removeProperty("cursor")
+      if(e.type==="pointerup"){
+        const patch=dragCrop(state.gesture,e.clientX-state.sx,e.clientY-state.sy)
+        if(patch)crop.change(patch)
+      }
+      crop.live.set(null)
+      return
     }
+    if(e.type==="pointerup"&&state.mode==="sample"&&Math.hypot(e.clientX-state.sx,e.clientY-state.sy)<12)begin(e,true)
     if(state.mode!=="paint")return
     state.ctx.clearRect(0,0,fitWidth,fitHeight)
     if(e.type!=="pointerup")return
@@ -357,7 +399,8 @@ export function Stage(x) {
     x.addMask("radial",{points:[point.coords,[Math.min(1,point.coords[0]+.12),Math.min(1,point.coords[1]+.12)]]})
   }
   const base=photo.before||item?.thumb
-  const primary=original?base:photo.after||base
+  const cropSource=crop&&photo.params===crop.base&&!photo.shown?photo.after:null
+  const primary=isCrop?(cropSource||photo.sourcePreview||item?.thumb||base):(original?base:photo.after||base)
   const centerShift=offset(zoom)
   // A transformed compositor layer resampled the entire photograph a
   // second time at fractional Windows DPI, obscuring pores and fine hair.
@@ -376,12 +419,15 @@ export function Stage(x) {
             {base&&<div className="surface" style={style}><img src={base} draggable={false} alt="原图"/></div>}
             <span className="flag">原图</span>
           </div>}
-        <div className={"viewport "+(isBrush?"painting":picker?"picking":zoom>1||isCrop?"can-pan":"")} ref={area} {...touch}
+        <div className={"viewport "+(isBrush?"painting":picker?"picking":zoom>1||isCrop?"can-pan":"")} ref={area} tabIndex={isCrop?-1:undefined} {...touch}
           onPointerDown={begin} onPointerMove={drag} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}
-          onDoubleClick={e=>{if(!isBrush&&!picker&&item&&!e.target.closest(".divider")&&!e.target.closest(".point-popup"))zoom>1?reset():scale(Math.max(1.7,1/fitScale))}}
+          onDoubleClick={e=>{if(!isCrop&&!isBrush&&!picker&&item&&!e.target.closest(".divider")&&!e.target.closest(".point-popup"))zoom>1?reset():scale(Math.max(1.7,1/fitScale))}}
           onWheel={wheel}>
           {item&&!item.offline&&primary&&<div ref={surface} className="surface" style={style}>
-            <img src={primary} draggable={false} alt={original?"原始照片":"效果预览"}/>
+            {isCrop?<CropPhoto src={primary} params={crop.params} width={style.width} height={style.height}/>:
+              <img ref={proofImage} src={primary} draggable={false} alt={original?"原始照片":"效果预览"}/>}
+            {tab==="portrait"&&x.page==="refine"&&photo.ready&&photo.after&&!original&&!mask&&!photo.shown&&!isCrop&&
+              <ShapePreview key={item.id} controller={x.shapePreview} image={proofImage} photo={photo} item={item}/>}
             {photo.live&&!original&&!divided&&!mask&&photo.ready&&<LayerCanvas x={x} cancelLayer={cancelLayer} width={fitWidth*zoom} height={fitHeight*zoom}/>}
             {divided&&<>
               <img src={base} className="original" alt="对照原图" style={{clipPath:"inset(0 "+(100-ratio)+"% 0 0)"}}/>
@@ -390,9 +436,7 @@ export function Stage(x) {
                 if(["ArrowLeft","ArrowRight"].includes(e.key)){e.stopPropagation();setRatio(bound(ratio+(e.key==="ArrowLeft"?-4:4),1,99))}
               }}><span><CaretLeft size={12} weight="bold"/><CaretRight size={12} weight="bold"/></span></button>
             </>}
-            {isCrop&&photo.ready&&!divided&&!original&&<div className="crop-grid">
-              {["tl","tr","bl","br"].map(handle=><i key={handle} data-handle={handle} className={handle}/>)}
-            </div>}
+            {isCrop&&photo.ready&&<CropFrame crop={crop}/>}
             {guides.map(({dir,pos},i)=><span key={i} className={"guide "+dir} data-guide={i} style={{[dir==="v"?"left":"top"]:pos*100+"%"}}/>)}
             {isBrush&&<canvas ref={drawing}/>}
           </div>}
@@ -416,7 +460,7 @@ export function Stage(x) {
             {x.doc.items.length?<Button className="outline" onClick={x.sel.clear}>清除筛选</Button>:<Button icon={FolderOpen} className="primary" onClick={x.importPhotos}>导入照片</Button>}
           </div>}
           {item&&!focus&&<div className="photo-hud row">{photo.updating&&<Busy>更新中</Busy>}{mask&&!original&&<span className="mask-text">蒙版预览</span>}
-            <span>{w} × {h}</span><span>{percent}%</span></div>}
+            {crop?<CropSize crop={crop}/>:<span>{w} × {h}</span>}<span>{percent}%</span></div>}
           {!focus&&<Button className="icon small focus-btn" icon={ArrowsOut} title="专注模式 · F" onClick={()=>setFocus(true)}/>}
         </div>
       </div>

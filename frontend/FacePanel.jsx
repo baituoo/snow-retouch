@@ -3,17 +3,21 @@ import {ArrowCounterClockwise,LinkSimple,LinkSimpleBreak,Prohibit,Question,Caret
 import {Button,Range,Tick} from "./shared"
 import {Controls,Group,MaskToggle,Toggle,NestedControl} from "./Controls"
 import {nested,parentOf} from "./parameters"
-import {shapeTabs,legacyTabs,liftZones,liftZonePatch,totalLift,pairedNames,wrinkleRows,rightKeys,plumpPatch} from "./faceSchema"
+import {shapeTabs,legacyTabs,liftZones,liftZonePatch,totalLift,pairedNames,wrinkleRows,rightKeys,plumpPatch,expandPairs} from "./faceSchema"
+import {scopedFacePatch} from "./portraitScope"
 import {shapeChoice,shapeMatches,shapeScaled} from "./presetLogic"
 import recipes from "./recipes.json"
 
+function sideValues(key,a,b,linked,side,value){
+  return {[key]:linked||!side?value:a,[key+"Right"]:linked||side?value:b}
+}
 export function SideSlider({row,values,apply,links,setLinks,active=[true,true],extra}){
   const [key,label,min=0,max=100,,,start=0]=row,right=key+"Right"
   const a=values[key]??start,b=values[right]??a
   const canLink=active[0]&&active[1]
   const linked=canLink&&(links[key]??(a===b))
   function change(side,value){
-    const pair=linked?{[key]:value,[right]:value}:{[key]:side? a:value,[right]:side?value:b}
+    const pair=sideValues(key,a,b,linked,side,value)
     apply(pair,side?right:key,label+(linked?"":side?" · 右":" · 左"))
   }
   return <div className="side-slider" data-key={key} role="group" aria-label={label}>
@@ -168,35 +172,148 @@ function FaceGrid({values,apply,manual}){
         return <button type="button" key={name} aria-pressed={index===selected} title={"脸型预设 · "+name}
           onClick={()=>change(index)}><Outline index={index}/><span>{name}</span></button>
       })}</div>
-      {selected>0&&selected>=start&&selected<start+4&&<div className="shape-strength" style={{"--tile":selected-start}}>
+      {selected>0&&selected>=start&&selected<start+4&&<div className="shape-strength" data-shape={selected} style={{"--tile":selected-start}}>
         <Range label="程度" accessibleLabel="脸型预设程度" value={amount} start={100} onChange={v=>change(selected,v,true)}/>
       </div>}
     </React.Fragment>)}
   </div>
 }
 
-function ShapeCard({apply,values,links,setLinks}){
+// Keep the draft in this small part of the panel. A pointer gesture creates
+// one project save and one history entry; numeric and keyboard edits still
+// use the normal editing path.
+function useShapeDrag(x,values,links,apply){
+  const [draft,setDraft]=useState(null)
+  const drag=useRef(null),card=useRef(null),hover=useRef()
+  const patch=p=>scopedFacePatch(x.item.params,x.face,x.scope,p,x.hints)
+  function planFor(input){
+    if(input.type!=="range"||input.disabled||!x.shapePreview.current)return
+    const recipe=input.closest(".shape-strength")?.dataset.shape
+    const name=input.closest("[data-key]")?.dataset.key
+    if(!recipe&&(!input.closest(".shape-fields")||!name||name==="jawLight"))return
+    const key=rightKeys[name]||name
+    const a=values[key]??0,b=values[key+"Right"]??a,linked=links[key]??(a===b)
+    const at=amount=>patch(recipe?shapeScaled(recipes.faces[recipe].params,amount):
+      pairedNames.includes(key)?sideValues(key,a,b,linked,name!==key,amount):{[key]:amount})
+    return {id:[x.scope,x.face,recipe,name,linked].join("|"),low:at(0),high:at(100),pending:x.photo.params!==x.item.params,
+      recipe:!!recipe,
+      frozenLink:pairedNames.includes(key)?{[key]:linked}:null,
+      curved:key==="faceWidth"||key==="legacyFaceWidth"}
+  }
+  // Touch has no hover. Prepare the most common first adjustment only when
+  // its row is actually in view, after scrolling and photo loading settle.
+  useEffect(()=>{
+    const input=card.current?.querySelector('.shape-fields [data-key="slim"] input[type=range]')
+    if(!input||!x.photo.ready||x.photo.updating||x.photo.params!==x.item.params)return
+    let timer
+    const observer=new IntersectionObserver(([entry])=>{
+      clearTimeout(timer)
+      if(entry.isIntersecting)timer=setTimeout(()=>{
+        const plan=planFor(input)
+        if(plan&&!drag.current)x.shapePreview.current.prepare(plan,true)
+      },110)
+    })
+    observer.observe(input)
+    return ()=>{observer.disconnect();clearTimeout(timer)}
+  },[x.item.id,x.item.params,x.photo.params,x.photo.updating,x.scope,x.face,links.slim])
+  function prepare(e){
+    clearTimeout(hover.current)
+    if(drag.current||e.buttons||e.target.type!=="range")return
+    const input=e.target
+    // Passing over a column of sliders shouldn't enqueue a mesh per row.
+    hover.current=setTimeout(()=>{
+      if(!input.isConnected||!input.matches(":hover"))return
+      const plan=planFor(input)
+      if(plan)x.shapePreview.current.prepare(plan)
+    },45)
+  }
+  function start(e){
+    clearTimeout(hover.current)
+    if(e.button!==0||!e.isPrimary||drag.current)return
+    const input=e.target,plan=planFor(input)
+    if(!plan)return
+    const preview=x.shapePreview.current
+    const listener=new AbortController()
+    const session=drag.current={input,preview,listener,recipe:plan.recipe,frozenLink:plan.frozenLink}
+    const id=e.pointerId
+    preview.start(plan)
+    function stop(commit){
+      if(drag.current!==session)return
+      listener.abort()
+      drag.current=null
+      setDraft(null)
+      const doc=x.lib.state.current
+      const valid=!!(commit&&!session.cancelled&&session.value&&doc.active===x.item.id&&
+        doc.items.find(row=>row.id===doc.active)?.params===x.item.params)
+      preview.end(valid)
+      if(valid)apply(session.value,null,session.label)
+    }
+    const events={
+      pointerup:event=>{if(event.pointerId===id)stop(true)},
+      pointercancel:event=>{if(event.pointerId===id)stop(false)},
+      blur:()=>stop(true),
+      keydown:event=>{
+        if(event.key==="Escape"){
+          event.preventDefault();event.stopPropagation()
+          // The native range can keep delivering input while the mouse is
+          // held. Ignore those events through pointerup after cancellation.
+          session.cancelled=true
+          setDraft(null)
+          preview.end(false)
+        }else if(event.ctrlKey||event.metaKey)stop(true)
+      }
+    }
+    for(const [event,fn] of Object.entries(events)){
+      window.addEventListener(event,fn,{capture:event!=="blur",signal:listener.signal})
+    }
+  }
+  useEffect(()=>{
+    setDraft(null)
+    return ()=>{
+      clearTimeout(hover.current)
+      const session=drag.current
+      drag.current=null
+      session?.listener.abort()
+      session?.preview.end(false)
+    }
+  },[x.item.id,x.item.params])
+  function change(p,key,label){
+    const session=drag.current
+    if(!session)return apply(p,key,label)
+    if(session.cancelled)return
+    session.value=p
+    session.label=label
+    setDraft(expandPairs(p))
+    session.preview.move(+session.input.value,{...x.item.params,...patch(p)})
+  }
+  const current=draft?{...values,...draft}:values
+  return {change,values:current,grid:drag.current?.recipe?current:values,links:draft?{...links,...drag.current?.frozenLink}:links,
+    events:{ref:card,onPointerOver:prepare,onPointerDownCapture:start}}
+}
+
+function ShapeCard({x,apply,values,links,setLinks}){
+  const scrub=useShapeDrag(x,values,links,apply)
   const old=!!values.oldShape
   const tabs=old?legacyTabs:shapeTabs
   const [tab,pick]=useState(0)
   const [manual,changed]=useState(0)
   const current=tabs[Math.min(tab,tabs.length-1)]
-  const linkProps={links,setLinks}
+  const linkProps={links:scrub.links,setLinks}
   function update(p,key,label){
     changed(n=>n+1)
-    apply(p,key,current[0]+" · "+label)
+    scrub.change(p,key,current[0]+" · "+label)
   }
-  return <div className="controls-card shape-card">
+  return <div className="controls-card shape-card" {...scrub.events}>
     {!old&&<>
       <h4>脸型预设</h4>
-      <FaceGrid {...{values,apply,manual}}/>
+      <FaceGrid values={scrub.grid} apply={scrub.change} manual={manual}/>
     </>}
     <div className="shape-tabs" role="tablist" aria-label="面部重塑分区">
       {tabs.map(([name,rows],i)=><button role="tab" key={name} aria-selected={current[0]===name}
         data-controls={rows.flatMap(r=>[r[0],r[0]+"Right"]).join(" ")} onClick={()=>pick(i)}>{name}</button>)}
     </div>
     <div key={current[0]} className="shape-fields" role="tabpanel" aria-label={current[0]}>
-      <Fields rows={current[1]} values={values} apply={update} {...linkProps}/>
+      <Fields rows={current[1]} values={scrub.values} apply={update} {...linkProps}/>
     </div>
     <div className="version-select" data-key="oldShape">
       <Tick checked={old} onClick={()=>{pick(0);apply({oldShape:old?0:100},null,old?"切换新版面部重塑":"使用旧版面部重塑")}}>使用旧版</Tick>
@@ -259,10 +376,10 @@ function LiftCard({apply,values,thumb}){
 }
 
 export function FacePanel({x,rows,title,values,links,setLinks}){
-  const index=x.scope==="单人"?x.face:Object.entries(values.faceGroups||{}).find(([,label])=>label===x.scope)?.[0]??0
+  const index=x.scope==="单人"?x.face:Object.entries(x.hints).find(([,label])=>label===x.scope)?.[0]??0
   const thumb=x.photo.analysis?.faces?.[index]?.thumb
   return <Group title={title} rows={rows} values={values} apply={x.faceEdit} cards={apply=><>
-    <ShapeCard {...{values,apply,links,setLinks}}/>
+    <ShapeCard {...{x,values,apply,links,setLinks}}/>
     <LiftCard {...{values,apply,thumb}}/>
   </>}/>
 }

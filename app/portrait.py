@@ -6,6 +6,7 @@ from pathlib import Path
 import json
 import blemishes
 import complexion
+import eye_wrinkles
 import zlib
 
 from vision import fit, neural_layers, smoothstep, soften
@@ -15,10 +16,10 @@ from face_tools import OVAL, EYES, BROWS, LIPS, MOUTH, NOSTRILS, SHAPE, DETAILS,
 SURFACE_DETAIL = frozenset((
     "smooth","even","flat","skinGloss","skinTexture","skinDefinition","_finishTone",*complexion.FACE_FINISH,
     "beard","_beardBlue","sweat","dodge","_liftEyes","_liftMid","_liftMouth",
-    "folds","noseMarks","bags","forehead","frown","crow","noseLines","smileLines","marionette","cheekLines"
+    "folds","noseMarks","bags","forehead","frown","noseLines","smileLines","marionette","cheekLines"
 ))
 BASIC = ("repair", "smooth", "even", "light", "dodge", "shine", "depth", "eyes", "teeth")
-KEYS = BASIC + DETAILS + SHAPE + SIDE_KEYS + complexion.FACE_FINISH + ("liftTotal",)
+KEYS = BASIC + DETAILS + SHAPE + SIDE_KEYS + complexion.FACE_FINISH + ("liftTotal", "crow")
 PAINT = (("lipPaint","lipSwatch","#b3434a"),("cheekPaint","cheekSwatch","#ea7081"),
          ("browPaint","browSwatch","#433530"))
 SKIN_TONES={n:np.array(list(bytes.fromhex(rgb[1:])),np.float32)
@@ -612,7 +613,9 @@ class Face:
         signed=np.rint(complexion.flatten(y,self.width)*32*self.mask).astype(np.int16)
         return cv2.merge((signed,signed,signed))
 
-    def apply(self, image, settings, protect=None, alignment=None):
+    @staticmethod
+    def normalized_settings(settings):
+        """Resolve the same legacy controls for interactive motion and final pixels."""
         if settings.get("oldShape"):
             settings={**settings,**{k:0 for k in NEW_ONLY},**{k+"Right":0 for k in PAIRED_SHAPE}}
             for k,legacy in LEGACY_KEYS.items():
@@ -632,6 +635,11 @@ class Face:
         chin=settings.get("doubleChin",0)
         if chin:
             settings={**settings,"doubleChin":chin*settings.get("chinDegree",90)/90}
+        return settings
+
+    def apply(self, image, settings, protect=None, alignment=None):
+        chin=settings.get("doubleChin",0)
+        settings=self.normalized_settings(settings)
         painted=any(settings.get(key) for key,_,_ in PAINT)
         tone=settings.get("skinTone")
         amount=settings.get("skinAmount",0) if tone in SKIN_TONES else 0
@@ -732,13 +740,17 @@ class Face:
                 if settings.get("beardGuard") and name in ("smooth","flat","even","shine","beard",*complexion.FACE_FINISH):
                     guard=1-self.beard_protection()*(.01*settings["beardGuard"])
                     layer=np.rint(layer*guard[:,:,None]).astype(np.int16)
-                if settings.get("makeupGuard") and name in ("smooth","flat","shine","even","dodge","bags","crow",*complexion.FACE_FINISH):
+                if settings.get("makeupGuard") and name in ("smooth","flat","shine","even","dodge","bags",*complexion.FACE_FINISH):
                     guard=1-self.cosmetics_protection()*(.0095*settings["makeupGuard"])
                     layer=np.rint(layer*guard[:,:,None]).astype(np.int16)
                 if name=="smooth" and settings.get("flat"):
                     changed=cv2.cvtColor(layer.astype(np.float32),cv2.COLOR_RGB2GRAY)*(amount/3200)
                     healed=changed if healed is None else healed+changed
                 cv2.addWeighted(delta, 1, layer, amount / 100, 0, dst=delta)
+        if settings.get("crow") or settings.get("crowRight"):
+            eye_wrinkles.add_layers(self, EYES, settings, delta, roi,
+                                    repaired if preview is not None else None,
+                                    protect[y0:y1, x0:x1] if protect is not None else None)
         if protect is not None:
             restore = cv2.resize(protect[y0:y1, x0:x1], (self.w, self.h))
             delta = np.rint(delta * (1 - restore[:, :, None] / 255)).astype(np.int16)

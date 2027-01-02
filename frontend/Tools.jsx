@@ -1,11 +1,9 @@
-import React,{useState} from "react"
-import {Plus,Minus,PaintBrush,Eraser,ArrowCounterClockwise,ArrowClockwise,FlipHorizontal,FlipVertical,Prohibit,
+import React from "react"
+import {Plus,Minus,PaintBrush,Eraser,ArrowCounterClockwise,
   Trash,Check,Eye,EyeSlash,ImageSquare,ArrowUp,ArrowDown,SelectionPlus,CursorClick,Circle,Gradient,Palette,Sun,
   TShirt,Person,Image as IconImage,Bandaids,Hand,Stamp,Drop,Sparkle,LinkSimple,CopySimple,PaintBucket,FloppyDisk,TextT,Stack,FrameCorners} from "@phosphor-icons/react"
 import {Section,Button,Range} from "./shared"
-import {Group,Controls,MaskToggle,Toggle,ColorWell,Segments} from "./Controls"
-import {sceneRows,cropKeys,clothRows,expandRows} from "./parameters"
-import {LevelButton} from "./AdvancedColor"
+import {Controls,Toggle,ColorWell,Segments} from "./Controls"
 import {artwork} from "./art"
 import {LockSimple,LockSimpleOpen} from "@phosphor-icons/react"
 
@@ -18,76 +16,6 @@ function BrushSettings({x}) {
 function ToolButtons({x,items}) {
   return <div className="tool-choices">{items.map(([id,label,Icon])=>
     <button key={id} className={x.tool===id?"chosen":""} onClick={()=>x.chooseTool(id)}><Icon size={17}/>{label}</button>)}</div>
-}
-export function Background({x}){
-  const p=x.item?.params||{},edit=x.edit
-  const palette=["#ffffff","#dedbd6","#313337","#428bd8","#c82f38","#96b9dc","#f0d9bf"]
-  const reset=()=>edit({backdrop:"",backImage:null,backThumb:null,backName:null,backdropB:null,backOpacity:100,backEdge:0,backShadow:0},null,"还原背景")
-  return <>
-    <Group title="背景调整" rows={sceneRows} values={p} apply={edit} extra={<MaskToggle x={x} name="background"/>}/>
-    <Section title="证件照换背景" name="backdrop" reset={reset} extra={<MaskToggle x={x} name="subject"/>}>
-      <div className="controls-card">
-        <div className="swatches row"><button title="保留原背景" onClick={reset}><Prohibit size={19}/></button>
-          {palette.map((c,i)=><button key={c} title={["白色","暖灰","深灰","蓝色","红色","浅蓝","米色"][i]} className={p.backdrop===c?"chosen":""}
-            style={{backgroundColor:c}} onClick={()=>edit({backdrop:c,backImage:null,backThumb:null},null,"更换底色")}/>)}
-        </div>
-        <ColorWell label="自定义颜色" value={p.backdrop||"#ffffff"} change={c=>edit({backdrop:c,backImage:null},"backdrop")}/>
-        <Button icon={ImageSquare} className="outline full" onClick={()=>x.chooseAsset(asset=>edit({backImage:asset.path,backThumb:asset.thumb,backName:asset.name,backdrop:"",backdropB:null},null,"更换背景图"))}>选择背景图片</Button>
-        {p.backImage&&<div className="ref-item row"><img src={p.backThumb} alt=""/><span className="ellipsis">{p.backName}</span></div>}
-        {p.backdrop&&<><Toggle label="渐变" value={!!p.backdropB} onChange={v=>edit({backdropB:v?"#ffffff":null},null,"渐变背景")}/>
-          {p.backdropB&&<ColorWell label="下方颜色" value={p.backdropB} change={v=>edit({backdropB:v},"backdropB","渐变背景")}/>}</>}
-        {(p.backImage||p.backdrop)&&<Controls values={p} apply={edit} rows={[["backOpacity","不透明度",0,100,"","",100],["backEdge","边缘调整",-100],["backShadow","保留阴影"]]}/>}
-      </div>
-    </Section>
-    <Section title="换天空" reset={()=>edit({sky:null},null,"还原天空")} extra={<MaskToggle x={x} name="sky"/>}>
-      <div className="controls-card">
-        <p className="hint">从画面上沿查找连续的浅色或蓝色天空，先查看蒙版确认范围。</p>
-        <div className="ratios">{[["blue","蓝天"],["sunset","霞光"],["night","夜空"]].map(([id,name])=><button key={id} className={p.sky===id?"chosen":""} onClick={()=>edit({sky:id},null,"换天空 · "+name)}>{name}</button>)}</div>
-        <Button className="outline full" onClick={()=>x.chooseAsset(a=>edit({sky:a.path},null,"自定义天空"))}>从本机选择天空</Button>
-        {p.sky&&<Controls values={p} apply={edit} rows={[["skyOpacity","不透明度",0,100,"","",85],["skyPosition","垂直位置",-100]]}/>}
-      </div>
-    </Section>
-  </>
-}
-export function CropTools({x}){
-  const {edit}=x,p=x.item?.params||{}
-  const ratios=["original","1:1","4:5","3:4","2:3","3:2","4:3","16:9","9:16","5:7","7:5","2:1"]
-  const reset=()=>edit(Object.fromEntries(cropKeys.map(k=>[k,undefined])),null,"还原裁剪")
-  const [rw,setW]=useState("3"),[rh,setH]=useState("5")
-  return <>
-    <Section title="裁剪" reset={reset}><div className="controls-card">
-      <div className="ratios">{ratios.map(r=><button key={r} className={(p.ratio||"original")===r?"chosen":""}
-        onClick={()=>edit({ratio:r,cropX:50,cropY:50},null,"裁剪比例")}>{r==="original"?"原图":r}</button>)}</div>
-      <div className="custom-ratio row">
-        <input type="number" min="1" max="9999" aria-label="自定义比例宽" value={rw} onChange={e=>setW(e.target.value)}/>∶
-        <input type="number" min="1" max="9999" aria-label="自定义比例高" value={rh} onChange={e=>setH(e.target.value)}/>
-        <Button className="outline" disabled={![rw,rh].every(n=>Number.isInteger(+n)&&n>=1&&n<=9999)}
-          onClick={()=>edit({ratio:(+rw)+":"+(+rh),cropX:50,cropY:50},null,"自定义比例")}>应用比例</Button>
-      </div>
-      <Controls values={p} rows={[["cropZoom","裁切倍率",100,400,"","percent",100],["cropX","水平位置",0,100,"","",50],["cropY","垂直位置",0,100,"","",50]]} apply={edit}/>
-      <p className="hint">拖动网格角点缩放裁切范围。画面有裁切余量时，拖动照片调整位置。</p>
-      <p className="crop-size">{x.photo.width||"–"} × {x.photo.height||"–"} px</p>
-    </div></Section>
-    <Section title="旋转" reset={()=>edit({rotate:0,angle:0,mirror:false,flipY:false},null,"还原旋转")}><div className="controls-card">
-      <div className="transform-grid">
-        {[[ArrowCounterClockwise,"向左旋转",{rotate:((p.rotate||0)+3)%4}],[ArrowClockwise,"向右旋转",{rotate:((p.rotate||0)+1)%4}],
-          [FlipHorizontal,"水平翻转",{mirror:!p.mirror}],[FlipVertical,"垂直翻转",{flipY:!p.flipY}]].map(([Icon,label,v])=>
-          <Button key={label} title={label} className="block icon" icon={Icon} onClick={()=>edit(v,null,label)}/>)}
-      </div>
-      <Range label="旋转角度" min={-450} max={450} format="tenths" value={Math.round((p.angle||0)*10)} onChange={angle=>edit({angle:angle/10},"angle")}/>
-      <LevelButton x={x}/>
-      <div className="row"><Button className="outline full" onClick={()=>x.setGuides(x.guides.length?[]:["h","v"].flatMap(dir=>[1/3,2/3].map(pos=>({dir,pos}))))}>{x.guides.length?"隐藏参考线":"显示参考线"}</Button></div>
-    </div></Section>
-    <Section title="扩展画布" reset={()=>edit(Object.fromEntries(expandRows.map(([k])=>[k,0])),null,"取消扩展")}>
-      <div className="controls-card">
-        <Segments value={p.extendMode||"reflect"} change={extendMode=>edit({extendMode},null,"填充方式")} options={[["reflect","镜像"],["soft","柔化"],["stretch","延伸"],["color","纯色"]]}/>
-        {p.extendMode==="color"&&<ColorWell label="填充颜色" value={p.extendColor||"#eeeeee"} change={extendColor=>edit({extendColor},"extendColor","填充颜色")}/>}
-        <Controls values={p} rows={expandRows} apply={edit}/>
-        <p className="hint">按裁剪后短边的百分比，向外补充画布。</p>
-      </div>
-    </Section>
-    <Button className="primary full" onClick={()=>x.panel("portrait")}>完成裁剪</Button>
-  </>
 }
 const manual=[
   ["heal","污点修复",Bandaids,"轻点或涂抹小瑕疵，使用邻近纹理修复。"],

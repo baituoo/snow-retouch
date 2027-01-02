@@ -79,6 +79,9 @@ GLOBAL_FLAGS={
     "handVeins":(30030,),"headSize":(406,)
 }
 SCENE_FLAGS={"bgEnhance":(90006,),"bgClean":(90035,),
+             "bgMistake":(30018,),"bgSmooth":(21052,),"bgDeband":(90038,),
+             "bgCleanStrength":(90061,),"bgWall":(21013,),"bgFloor":(21012,),
+             "bgBalanceStrength":(21044,),"bgLevel":(21048,),
              "bgCrease":(34583,),"bgCoarse":(39129,),"bgDetail":(35846,),
              "creaseTop":(100013,),"topCoarse":(100014,),"topDetail":(100015,),
              "creaseBottom":(100016,),"bottomCoarse":(100017,),"bottomDetail":(100018,),
@@ -87,6 +90,7 @@ SCENE_FLAGS={"bgEnhance":(90006,),"bgClean":(90035,),
 # the two garment groups replace it, even when their explicit values are zero.
 DRAPE_COMPAT={100001:(100013,100016),100002:(100014,100017),100003:(100015,100018)}
 CHILDREN={
+    "bgClean":("bgCleanStrength","bgWall","bgFloor"),"bgSmooth":("bgBalanceStrength","bgLevel"),
     "legLength":("legUpper","legLower"),"plumpEyes":("plumpInner",),
     "creaseTop":("topCoarse","topDetail"),"creaseBottom":("bottomCoarse","bottomDetail"),
     "clothEdge":("edgeProtect",),"bgCrease":("bgCoarse","bgDetail"),
@@ -175,14 +179,18 @@ def numeric(entries, schema, *, palette=False, legacy=False):
             if k not in MODIFIER_FLAGS and abs(default-raw)<.00001:continue
             scalar=lo+(hi-lo)*raw
         value=max(lo,min(hi,round(round(scalar,5))))
-        if k in (90013,100010,100011,90035,90046,21056,44634):value*=100
+        if k in (90013,100010,100011,90035,90046,21056,44634,30018,21052,90038):value*=100
         if value or k in MODIFIER_FLAGS or k in (91151,90063,91108) or 8201<=k<=8207 or 91000<=k<=91002:values[k]=int(value)
     return values
 
 
 
 def read_schema():
-    return json.loads(Path(__file__).with_name("flags.json").read_text("utf8"))
+    schema=json.loads(Path(__file__).with_name("flags.json").read_text("utf8"))
+    for flag in (30018,21052,90038):schema.setdefault(str(flag),[0,1,0])
+    for flag in (90061,21013,21012,21044):schema.setdefault(str(flag),[0,100,1])
+    schema.setdefault("21048",[-100,100,.5])
+    return schema
 
 
 def tone_params(block,schema):
@@ -383,7 +391,7 @@ def enabled_settings(flags, mapping, code=None):
                 settings.pop(key,None)
                 settings.pop(key+"Right",None)
         elif mapping is SCENE_FLAGS:
-            for child in children:settings.setdefault(child,100)
+            for child in children:settings.setdefault(child,0 if child=="bgLevel" else 100)
         elif parent in ("faceFrequency","bodyFrequency"):
             settings.setdefault(children[0],{"PT_M":20,"PT_C":0}.get(code,10))
     return settings

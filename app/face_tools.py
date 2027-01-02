@@ -33,7 +33,7 @@ PAIRED_SHAPE=(
     "eyeHeight","eyeWidth","eyeSpace","eyeInner","eyeOuter","eyeLower","eyeTilt","eyeY","gum"
 )
 EYE_PARTS=("eyeWhite","eyePupil","eyeHighlight")
-PAIRED=(*PAIRED_SHAPE,"folds","lidTape","plumpEyes","eyes",*EYE_PARTS,
+PAIRED=(*PAIRED_SHAPE,"folds","crow","lidTape","plumpEyes","eyes",*EYE_PARTS,
         "browColor","eyeliner","eyeMakeSat","eyeMakeValue","eyeMakeDepth")
 SIDE_KEYS=tuple(k+"Right" for k in PAIRED if k not in EYE_PARTS)
 PLUMP_RATIO={"plumpForehead":.8,"plumpMid":1.,"plumpNose":1.,"plumpChin":.8,
@@ -47,7 +47,7 @@ DETAILS = (
     *PLUMP,
     "marionette","noseLines","cheekLines","lidTape","lips","lipSat","lipValue","lipDepth",
     "moles", "sweat", "bags", "beard", "noseMarks", "lipLine", "jawDefine", "forehead",
-    "frown", "crow", "folds", "smileLines", "flat",
+    "frown", "folds", "smileLines", "flat",
     "fill", "softLight", "whiteSkin", "blush", "skinTemp", "skinTint",
     "teethLight", "teethClean", "iris", "sclera", "glint", "redEye", "lipTemp", "cheekColor",
     "browColor", "eyeliner","eyeMakeSat","eyeMakeValue","eyeMakeDepth",
@@ -513,8 +513,6 @@ def detail_layer(face, key, source=None):
         mask = blob((p[10]+p[9])*.5,.26,.116)
     elif key=="frown":
         mask = blob(p[9],.064,.089)
-    elif key=="crow":
-        mask = sum(blob(p[i]+.022*w*ey,.074,.08) for i in (33,263))
     elif key=="folds":
         # The crease locations don't change when a repair slider moves.
         if not hasattr(f,"fold_region"):

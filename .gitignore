@@ -45,6 +45,7 @@
 !/tests/*.cjs
 !/tests/test_*.py
 !/tests/study_render.py
+!/tests/shape_frames.py
 
 !/tools/
 /tools/*

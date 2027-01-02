@@ -2,7 +2,7 @@ import {portraitRows,colorRows,clothRows,sceneRows,postRows,perspectiveRows,expa
 
 export const resetActions=[
   ["all","重置所有效果"],
-  ["portrait","重置人像效果",[...GROUPS["人像精修"],"faces"]],
+  ["portrait","重置人像效果",[...GROUPS["人像精修"],"faces","matchFaceGroups"]],
   ["color","重置色彩调节效果",[...GROUPS["光影与色彩"],"lastLens"]],
   ["post","重置后期调色效果",GROUPS["后期调色"]]
 ]
@@ -34,7 +34,7 @@ export function hasEdits(p={}){
     if(p[key]!=null&&Number(p[key])!==start)return true
   }
   if((p.ratio&&p.ratio!=="original")||p.wbSample||p.style&&p.style!=="none"&&(p.strength??100)>0)return true
-  if((p.backdrop||p.backImage)&&(p.backOpacity??100)>0||p.sky&&(p.skyOpacity??85)>0||p.reference&&p.match||p.unify?.amount)return true
+  if((p.backdrop||p.backImage||p.backTransparent)&&(p.backOpacity??100)>0||p.sky&&(p.skyOpacity??100)>0||p.reference&&p.match||p.unify?.amount)return true
   if((p.strokes||[]).some(s=>s.mode!=="protect"&&(s.amount??100)>0))return true
   if((p.layers||[]).some(l=>l.active&&(l.opacity??100)>0))return true
   for(const category of [p.faces,p.profiles]){

@@ -2,6 +2,7 @@ import {useCallback, useEffect, useRef, useState} from "react"
 import {call, readSaved} from "./bridge"
 import {editedRow} from "./effects"
 import {upgradePortrait} from "./parameters"
+import {useRangeGesture} from "./rangeGesture"
 
 export const emptyDoc = {id:null,name:"",items:[],active:null,ids:[]}
 export const uid = () => crypto.randomUUID()
@@ -26,6 +27,8 @@ export function useLibrary(notify) {
   const cancelled=useRef(false)
   const queue=useRef(new Set())
   const failed=useRef([])
+  const buffered=useRef(null)
+  const range=useRangeGesture(drainRange)
   const refresh=useCallback(async()=>{
     const list=await call("projects")
     setProjects(list)
@@ -41,16 +44,40 @@ export function useLibrary(notify) {
       notify("未能保存项目，"+err.message)
     }).finally(()=>{
       queue.current.delete(task)
-      if(!--pending.current)setSaving(false)
+      if(!--pending.current&&!buffered.current)setSaving(false)
     })
     queue.current.add(task)
     return task
   }
+  function drainRange(){
+    const next=buffered.current
+    if(!next)return
+    clearTimeout(next.timer)
+    buffered.current=null
+    send(next.data)
+  }
+  function save(data,group){
+    // A range edit supplies a complete replacement of the same photo row.
+    // Never coalesce structural edits, thumbnails or writes across projects.
+    const row=data.changes[0],prev=buffered.current
+    const slider=group&&range.current!==null&&!data.removed.length&&
+      data.changes.length===1&&row.id===data.active&&row.thumb===undefined
+    if(prev&&(!slider||prev.data.project!==data.project||prev.data.active!==data.active||prev.group!==group))drainRange()
+    if(!slider)return send(data)
+    if(buffered.current)buffered.current.data=data
+    else{
+      setSaving(true)
+      // Periodic checkpoint for a very long drag, even if pointerup is lost.
+      buffered.current={data,group,timer:setTimeout(drainRange,700)}
+    }
+  }
   async function flush() {
+    drainRange()
     await Promise.all([...queue.current])
     if(failed.current.length)throw new Error("请先重试保存项目，避免丢失调整")
   }
   function retry() {
+    drainRange()
     const errors=failed.current.splice(0)
     setSaveError("")
     if(!errors.length)return
@@ -100,7 +127,7 @@ export function useLibrary(notify) {
     }
     put(next)
     if(undo.length||prev.active!==next.active){
-      send({project:next.id,active:next.active,changes,removed:[...oldRows.keys()]})
+      save({project:next.id,active:next.active,changes,removed:[...oldRows.keys()]},group)
     }
   }
   function travel(direction,global=false,until=null) {

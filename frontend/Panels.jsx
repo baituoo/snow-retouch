@@ -4,7 +4,10 @@ import {X,Plus,CaretRight,CaretDown,Check,Trash,MagnifyingGlass,MagicWand,UserFo
 import {Button,Range,Section,Busy} from "./shared"
 import {Group,MaskToggle,NavTabs,Segments,Controls} from "./Controls"
 import {call} from "./bridge"
-import {Background,Manual,Creative,CropTools} from "./Tools"
+import {Manual,Creative} from "./Tools"
+import {CropTools} from "./CropTools"
+import {Background,ImageHeader} from "./ImagePanel"
+import {imageSections} from "./parameters"
 import {Color,Looks,ZoneBar} from "./Color"
 import {zoneTabs} from "./zones"
 import {SkinChoices,MakeupPalette} from "./PresetControls"
@@ -102,19 +105,19 @@ function BodyGroup({x,title,rows,kind,p}){
       const {shapeGuard,...personal}=changes
       if(Object.hasOwn(changes,"shapeGuard")&&!Object.keys(personal).length)return x.edit(changes,key,label)
       if(!Object.hasOwn(changes,"shapeGuard"))return x.faceEdit(personal,key,label)
-      x.edit(old=>({...old,...withFace(old,x.face,x.scope,personal),shapeGuard}),key,label)
+      x.faceEdit(personal,key,label,{shapeGuard})
     }} Content={Body}
     extra={<MaskToggle x={x} name={kind==="pose"?"figure":kind}/>}/>
 }
 function Portrait({x}){
   const p=x.item?.params||{}
-  const profile=x.scope==="单人"?p.faceGroups?.[x.face]:x.scope
+  const profile=x.scope==="单人"?(p.matchFaceGroups?x.hints[x.face]:p.faceGroups?.[x.face]):x.scope
   const values=mergeFace(p,p.profiles?.[profile],x.scope==="单人"?p.faces?.[x.face]:null)
   const {links,setLinks}=x
   const people=x.photo.analysis?.faces
   return <>
     {people&&!people.length&&<p className="tools-tip">没有检测到清晰人脸。可以继续调整身体、头发、背景和色彩。</p>}
-    {portraitRows.map(([title,rows,sub,kind],i)=>kind?<BodyGroup key={kind+x.scope+x.face} {...{x,title,rows,kind}} p={values}/>:<fieldset key={title} disabled={i<7&&people?.length===0}>
+    {portraitRows.map(([title,rows,sub,kind],i)=>kind?<BodyGroup key={kind+x.scope+x.face} {...{x,title,rows,kind}} p={values}/>:<fieldset key={title} disabled={!people||i<7&&people.length===0}>
       {i===2?<FacePanel key={x.scope+x.face} {...{x,rows,title,values,links,setLinks}}/>:
        i===0?<BlemishPanel key={x.scope+x.face} {...{x,rows,sub,title,values,links,setLinks}}/>:
        i===1?<SkinPanel key={x.scope+x.face} {...{x,rows,sub,title,values,links,setLinks}}><SkinChoices x={x} values={values}/></SkinPanel>:
@@ -143,17 +146,48 @@ function History({x}){
 }
 function Rail({x}){
   const [hover,setHover]=useState(null)
+  const [menu,setMenu]=useState(null)
+  const menuRef=useRef()
   const timeout=useRef()
   function show(name,target) {
     clearTimeout(timeout.current)
+    if(menu)return
     const rect=target.getBoundingClientRect()
     if(!sections[name]){setHover(null);return}
     timeout.current=setTimeout(()=>setHover({name,y:Math.max(45,Math.min(innerHeight-30-sections[name].length*32,rect.y))}),280)
   }
   function leave(){clearTimeout(timeout.current);setHover(null)}
   useEffect(()=>()=>clearTimeout(timeout.current),[])
-  return <nav className="rail-container" onMouseLeave={leave}>
-    <div className="rail" onScroll={leave}>{rail.map(([id,name,Icon,title,key])=>
+  function openMenu(e){
+    e.preventDefault();e.stopPropagation();leave()
+    const anchor=e.target.closest("button")||e.currentTarget
+    const rect=anchor.getBoundingClientRect()
+    const x0=e.clientX||rect.left,y0=e.clientY||rect.top
+    setMenu({anchor,left:Math.max(4,Math.min(innerWidth-113,x0-108)),top:Math.max(4,Math.min(innerHeight-74,y0))})
+  }
+  useLayoutEffect(()=>{
+    if(!menu)return
+    const dismiss=()=>setMenu(null)
+    const outside=e=>{if(!menuRef.current?.contains(e.target))dismiss()}
+    const keys=e=>{
+      if(!["Escape","ArrowUp","ArrowDown","Home","End","Tab"].includes(e.key))return
+      e.stopPropagation()
+      if(e.key==="Tab"){dismiss();return}
+      e.preventDefault()
+      if(e.key==="Escape"){dismiss();menu.anchor.focus({preventScroll:true});return}
+      const buttons=menuRef.current.querySelectorAll("button")
+      buttons[e.key==="Home"?0:e.key==="End"?1:document.activeElement===buttons[0]?1:0].focus()
+    }
+    menuRef.current.querySelector('[aria-checked="true"]')?.focus({preventScroll:true})
+    window.addEventListener("pointerdown",outside,true);window.addEventListener("keydown",keys,true)
+    window.addEventListener("resize",dismiss);window.addEventListener("blur",dismiss)
+    return ()=>{
+      window.removeEventListener("pointerdown",outside,true);window.removeEventListener("keydown",keys,true)
+      window.removeEventListener("resize",dismiss);window.removeEventListener("blur",dismiss)
+    }
+  },[menu])
+  return <nav className="rail-container" onMouseLeave={leave} onContextMenu={openMenu} aria-label="右侧功能栏">
+    <div className="rail" onScroll={()=>{leave();setMenu(null)}}>{rail.map(([id,name,Icon,title,key])=>
       <button key={id} aria-label={name} title={title+(key?" · "+key:"")} className={"rail-item "+(x.tab===id&&(!x.compact||x.drawer)?"chosen ":"")+(id==="portrait"||id==="link"?"separated":"")}
         aria-expanded={x.compact&&id!=="link"?x.drawer&&x.tab===id:undefined}
         onMouseEnter={e=>!x.compact&&show(id,e.currentTarget)} onClick={()=>{leave();if(x.compact&&x.drawer&&x.tab===id)x.setDrawer(false);else x.panel(id)}}>
@@ -165,6 +199,12 @@ function Rail({x}){
     </div>
     {hover&&<div className="flyout hover-nav" style={{top:hover.y}}>{sections[hover.name].map(name=>
       <Button key={name} onClick={()=>{leave();x.panel(hover.name,alias[name]||name)}}>{name}</Button>)}</div>}
+    {menu&&<div className="rail-options" ref={menuRef} role="menu" aria-label="功能栏显示方式" style={{left:menu.left,top:menu.top}}>
+      {["图标和文本","仅图标"].map((label,i)=><button type="button" key={label} role="menuitemradio"
+        aria-checked={x.railLabels===(i===0)} onClick={()=>{
+          x.setPrefs("rail-labels",i===0);setMenu(null);menu.anchor.focus({preventScroll:true})
+        }}><i>{x.railLabels===(i===0)&&<Check size={14}/>}</i>{label}</button>)}
+    </div>}
   </nav>
 }
 export function Panel(x) {
@@ -178,7 +218,7 @@ export function Panel(x) {
   const p=item?.params||{}
   const nav=rail.find(r=>r[0]===tab)
   const Icon=nav?.[2]||(tab==="creative"?Stack:CursorClick)
-  const title=nav?.[3]||(tab==="manual"?"手动工具":"创意")
+  const title=tab==="crop"?"裁剪工具":nav?.[3]||(tab==="manual"?"手动工具":"创意")
   const page=tab==="color"&&x.colorZone!=="all"?zoneTabs:tab==="local"?(x.local.editing?null:!x.local.current?["蒙版调整"]:sections.local):sections[tab]
   function go(key){
     const node=scroll.current
@@ -186,23 +226,25 @@ export function Panel(x) {
     if(key.startsWith("curve-"))key="curves"
     if(key.startsWith("hue-"))key="HSL"
     const field=node.querySelector('[data-key="'+key+'"]')
-    const sectionKey=tab==="portrait"?portraitRows.find(([,rows])=>rows.some(row=>row[0]===key))?.[0]||key:key
+    const titleKey=tab==="image"?imageSections.find(([,rows])=>rows.some(row=>row[0]===key))?.[0]||key:key
+    const sectionKey=tab==="portrait"?portraitRows.find(([,rows])=>rows.some(row=>row[0]===key))?.[0]||key:alias[titleKey]||titleKey
     const section=field?.closest(".section")||node.querySelector('[data-section="'+sectionKey+'"]')
     if(!section)return
     const title=section.querySelector(".section-title")
     if(title?.getAttribute("aria-expanded")==="false")title.click()
     requestAnimationFrame(()=>{
       if(!node.isConnected)return
-      const tab=section.querySelector('[data-controls~="'+key+'"]')
-      if(!field&&tab&&tab.getAttribute("aria-selected")!=="true"){
-        tab.click()
+      const targetTab=section.querySelector('[data-controls~="'+key+'"]')
+      if(!field&&targetTab&&!targetTab.matches(":disabled")&&targetTab.getAttribute("aria-selected")!=="true"){
+        targetTab.click()
         requestAnimationFrame(()=>go(key))
         return
       }
-      const el=field||section.querySelector('[data-key="'+key+'"]')||section
+      const parent=tab==="image"&&(parentOf[key]||(["shadowX","shadowY","shadowDistance","shadowAngle"].includes(key)?"shadowAmount":null))
+      const el=field||section.querySelector('[data-key="'+key+'"]')||(parent&&section.querySelector('[data-key="'+parent+'"]'))||section
       node.scrollTop+=el.getBoundingClientRect().top-node.getBoundingClientRect().top-2
       setActive(Object.keys(alias).find(k=>alias[k]===section.dataset.section)||section.dataset.section)
-      if(field)field.animate([{backgroundColor:"#ffdd4c40"},{backgroundColor:"transparent"}],{duration:1100})
+      if(el!==section)el.animate([{backgroundColor:"#ffdd4c40"},{backgroundColor:"transparent"}],{duration:1100})
     })
   }
   useLayoutEffect(()=>{
@@ -223,12 +265,12 @@ export function Panel(x) {
   }
   return <>
     <aside className={"adjustments"+(tab==="local"?" roi-panel"+(x.local.editing?" editing":""):"")}>
-      <div className="panel-title row">{tab==="local"?<LocalTitle x={x}/>:<><Icon size={15} weight="fill"/>{title}
+      <div className={"panel-title row"+(tab==="image"?" image-header":"")}>{tab==="local"?<LocalTitle x={x}/>:<><Icon size={15} weight="fill"/>{title}
         <span className="fill"/></>}
         {x.compact&&<Button className="icon small fold-panel" icon={CaretRight} title="收起调节面板" onClick={()=>x.setDrawer(false)}/>}
         {lookView&&<button className="to-adjust row" onClick={()=>panel("color","AI 色彩")}>色彩调节<CaretRight size={12}/></button>}
         {tab==="portrait"&&<Button className="icon small" icon={UserFocus} title="人物分组 · Shift + A" onClick={()=>x.open("faces")}/>}
-        {tab!=="local"&&tab!=="post"&&<Button className="icon small" icon={MagicWand} title="一键精修" disabled={!item||!!item.offline} onClick={()=>x.auto()}/>}
+        {tab==="image"?<ImageHeader x={x}/>:tab!=="local"&&tab!=="post"&&tab!=="crop"&&<Button className="icon small" icon={MagicWand} title="一键精修" disabled={!item||!!item.offline} onClick={()=>x.auto()}/>}
       </div>
       {(tab==="local"||tab==="color"||tab==="post")&&<HistogramHeader x={x}/>}
       {tab==="portrait"&&<PortraitHeader x={x}/>}
@@ -236,7 +278,7 @@ export function Panel(x) {
       {lookView?<div className="look-nav row">
         <Segments options={[["AI 追色","AI 追色"],["色彩风格","色彩风格"]]} value={lookView} change={section=>panel("looks",section)}/>
         <button className="look-filters" aria-pressed={lookView==="滤镜"} onClick={()=>panel("looks","滤镜")}>滤镜</button>
-      </div>:page&&<NavTabs active={active} list={page} go={name=>go(alias[name]||name)}/>}
+      </div>:page&&tab!=="image"&&tab!=="crop"&&<NavTabs active={active} list={page} go={name=>go(alias[name]||name)}/>}
       <div className="panel-scroll scroll" ref={scroll} key={lookView||tab} onScroll={detect}>
         <fieldset key={[item?.id,x.resetVersion.all,x.resetVersion[tab==="looks"?"color":tab]].join("-")} disabled={(!item||!!item.offline)&&tab!=="history"}>
           {tab==="portrait"&&<Portrait x={{...x,links,setLinks}}/>}
@@ -249,15 +291,18 @@ export function Panel(x) {
           {tab==="pet"&&<Manual x={x} pet/>}
           {tab==="creative"&&<Creative x={x}/>}
           {tab==="image"&&<Background x={x}/>}
-          {tab==="crop"&&<CropTools x={x}/>}
+          {x.crop&&<CropTools x={x}/>}
           {tab==="history"&&<History x={x}/>}
         </fieldset>
       </div>
-      <div className="panel-footer row">
+      {x.crop?<div className="panel-footer row crop-actions">
+        <Button className="block full" title="取消裁剪 · Esc" onClick={()=>x.finishCrop(false)}>取消</Button>
+        <Button className="primary full" title="确认裁剪 · Enter" disabled={!item||!!item.offline} onClick={()=>x.finishCrop(true)}>确认</Button>
+      </div>:<div className="panel-footer row">
         <Button className="block full" disabled={!item||!!item.offline} onClick={()=>x.open("preset")}>保存新预设</Button>
         <Button className="block full" disabled={!item||!!item.offline||x.doc.items.length<2} title="同步参数 · Ctrl + Shift + S" onClick={()=>x.open("sync")}>同步到选中图片</Button>
         <Button className="block icon" title="同步设置" icon={GearSix} disabled={!item||!!item.offline} onClick={()=>x.open("sync")}/>
-      </div>
+      </div>}
     </aside>
     <Rail x={x}/>
   </>

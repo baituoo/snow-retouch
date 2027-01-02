@@ -10,10 +10,11 @@ import brushes
 import layers
 import regions
 import anatomy
+import studio_background
 from geometry import crop_rect, output_size, transform
 from photos import decode, preview_url, write_result
 from portrait import Face, FaceAlignment, KEYS, PAINT_KEYS, MODIFIERS, bounded_box, merge_face
-from vision import analyze, fit
+from vision import analyze, fit, group_suggestion
 
 DEFAULT = {
     "auto": 82, "repair": 86, "smooth": 42,
@@ -83,7 +84,7 @@ class Document:
         # Rehydrate the displayed pose if the document was evicted while
         # working on another photo. Do not recompute a preview for each click.
         self.analyze()
-        _,faces=self.portrait(fit(self.image,min(2048,max(320,edge))),params,True)
+        _,faces=self.portrait(fit(self.image,min(2048,max(320,edge))),self.bind_profiles(params),True)
         self.remember_faces(faces)
         return faces
 
@@ -147,7 +148,8 @@ class Document:
         items = []
         for face in self.faces:
             x, y, r, b = bounded_box(face.points, face.w, face.h, 1.04)
-            items.append({"thumb": preview_url(face.frame[y:b, x:r], 330, 91), "box": face.rect})
+            items.append({"thumb": preview_url(face.frame[y:b, x:r], 330, 91), "box": face.rect,
+                          "group": group_suggestion(face)})
         return {"faces": items, "hasSubject": bool(np.mean(self.masks[:, :, 0] > .55) > .006),
                 "exposure": round(self.auto["ev"], 2)}
 
@@ -265,8 +267,22 @@ class Document:
             color.post_region(image,values,weights,self.info,self.auto)
             del weights
 
+    def bind_profiles(self, params):
+        """Resolve a batch transfer against this file, without changing saved labels."""
+        if not params.get("matchFaceGroups") or not params.get("profiles"):
+            return params
+        groups=dict(params.get("faceGroups") or {})
+        for i,face in enumerate(self.faces):
+            # A stored empty string explicitly opts the person out.
+            if str(i) in groups:continue
+            label=group_suggestion(face)
+            if label and params["profiles"].get(label):
+                groups[str(i)]=label
+        return {**params,"faceGroups":groups}
+
     def render(self, params, edge=1600, full=False, show=None, before=True, proof=None):
         self.analyze()
+        params=self.bind_profiles(params)
         if full:
             source, alpha, _ = decode(self.path)
         else:
@@ -299,9 +315,8 @@ class Document:
             image,faces=self.portrait(source,params,not full)
             probe=regions.ColorRangePreview(target,image.shape) if colors else None
             regions.grade_zones(image,self,params,faces,probe)
-            regions.replacements(image,self,params,faces)
-            if (params.get("backdrop") or params.get("backImage")) and params.get("backOpacity",100):
-                alpha=None
+            replaced=params.get("backOpacity",100) and any(params.get(k) for k in ("backTransparent","backImage","backdrop"))
+            alpha=regions.replacements(image,self,params,faces,alpha)
             brushes.apply(image,params.get("strokes") or [])
             regions.locals_apply(image,self,params.get("masks"),faces=faces,probe=probe)
             if probe and target.startswith("area:"):
@@ -311,7 +326,7 @@ class Document:
             grid=anatomy.field(self,params)
             image=transform(anatomy.deform(image,grid),params)
             if alpha is not None:
-                alpha=transform(anatomy.deform(faces(alpha),grid),params)
+                alpha=transform(anatomy.deform(alpha if replaced else faces(alpha),grid),params)
             color.finish(image,params)
             color.post(image,params,self.info,self.auto)
             self.apply_post_masks(image,source,grid,params,faces)
@@ -347,7 +362,9 @@ class Document:
 
     def preview(self, params, edge, show, before):
         proof={"faceRevision":"","sourceEdge":edge}
-        image, original, _ = self.render(params, edge, show=show, before=before, proof=proof)
+        image, original, alpha = self.render(params, edge, show=show, before=before, proof=proof)
+        if alpha is not None and not show:
+            image=studio_background.checker(image,alpha)
         w,h=output_size(*self.size,params)
         _,_,cw,ch=crop_rect(*self.size,params)
         ret = {**proof,"after": preview_url(image, quality=95), "width": w, "height": h,
@@ -356,6 +373,8 @@ class Document:
         if show in ("clothTop","clothBottom","clothes"):
             coverage=regions.semantic(self,show)
             ret["maskEmpty"]=int(np.count_nonzero(coverage>.25))<max(24,coverage.size*.0003)
+        if params.get("sky") or show=="sky":
+            ret["skyEmpty"]=not bool(np.any(regions.sky_mask(self)>.035))
         if original is not None:
             ret["before"] = preview_url(original, quality=95)
         return ret

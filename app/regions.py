@@ -8,6 +8,8 @@ import brushes
 import selections
 import color
 import complexion
+import studio_background
+import sky_tools
 import anatomy
 from photos import decode, SUPPORTED
 from vision import fit, smoothstep, soften, portrait_matte
@@ -16,12 +18,13 @@ REGIONS = ("subject", "body", "skin", "hair", "clothes")
 HAIR_TONES={n:np.array(list(bytes.fromhex(rgb[1:])),np.float32) for n,_,_,rgb in
             json.loads(Path(__file__).with_name("hair_tones.json").read_text("utf8")) if n}
 CLOTHING=("creaseTop","creaseBottom","clothEdge","stain","clothSweat","crease","fold","clothLight","clothTemp","clothSat")
-FABRIC_CHILDREN=("topCoarse","topDetail","bottomCoarse","bottomDetail","edgeProtect","bgCoarse","bgDetail")
+FABRIC_CHILDREN=("topCoarse","topDetail","bottomCoarse","bottomDetail","edgeProtect","bgCoarse","bgDetail",
+                 "bgCleanStrength","bgWall","bgFloor","bgBalanceStrength","bgLevel")
 SCENE_MODIFIERS = ("hairDye","hairDyeAmount","strayPerson","strayBackground","hairStrands","bodyFine","bodyLow")
 SCENE = (*complexion.SHARED,"stretchMarks","collarbone","bgEnhance","body","bodyLight","bodyEven","bodyTone","bodyRepair","babyRepair","bodyMatch","bodyFrequency","hairColor","hairLight","hairGloss","hairSeam","hairSmooth","grayHair","strayHair",
          *CLOTHING,"bgCrease",
          "blur","bgLight","bgSat","bgClean","bgSmooth",*anatomy.SKIN)
-COMMON_SCENE = {*CLOTHING,"bgCrease","bgEnhance","blur","bgLight","bgSat","bgClean","bgSmooth"}
+COMMON_SCENE = {*CLOTHING,"bgCrease","bgEnhance","blur","bgLight","bgSat","bgClean","bgSmooth","bgMistake","bgDeband"}
 PERSON_SCENE = tuple(k for k in SCENE if k not in COMMON_SCENE)
 PERSON_SCENE_KEYS = PERSON_SCENE+SCENE_MODIFIERS
 BACKGROUND = ("blur","bgLight","bgSat","bgClean","bgSmooth","backdrop","backImage")
@@ -82,27 +85,28 @@ def matte(doc):
 def sky_mask(doc):
     if doc.sky is not None:
         return doc.sky
-    sample = fit(doc.image,1080)
+    sample = fit(doc.image,1600)
     h,w = sample.shape[:2]
+    # Use the very same scene model as the local sky selection. A bright
+    # opening over a wall or a pale mountain is not enough evidence by itself.
+    semantic_sky=resized(selections.selection(doc,"sky"),(w,h))
+    if np.count_nonzero(semantic_sky>.45)<max(8,round(h*w*.00018)):
+        doc.sky=np.zeros((h,w),np.float32)
+        return doc.sky
     r,g,b = cv2.split(sample.astype(np.float32))
     y = cv2.cvtColor(sample, cv2.COLOR_RGB2GRAY).astype(np.float32)
     saturation = np.maximum.reduce((r,g,b))-np.minimum.reduce((r,g,b))
     blue = smoothstep(4,40,b-r)*smoothstep(-18,14,b-g)*smoothstep(70,143,y)
     cloud = smoothstep(148,212,y)*(1-smoothstep(15,66,saturation))
-    # Reject high-frequency roof/tree textures, and require an unblocked path to the top edge.
-    detail = cv2.blur(abs(y-soften(y,1.4)),(7,7))
-    subject = resized(doc.masks[:,:,0],(w,h))
-    score = np.maximum(blue,cloud)*(1-smoothstep(4,19,detail))*(1-subject)
-    score *= 1-smoothstep(.54,.80,np.arange(h,dtype=np.float32)[:,None]/h)
-    candidates = cv2.morphologyEx(np.uint8(score>.28),cv2.MORPH_CLOSE,np.ones((3,3),np.uint8))
-    count,labels,stats,_ = cv2.connectedComponentsWithStats(candidates,connectivity=8)
-    accept = np.zeros(count,np.float32)
-    for i in np.unique(labels[:max(1,h//24)]):
-        if i and stats[i,cv2.CC_STAT_AREA] >= max(5,h*w*.0018):
-            accept[i]=1
-    mask = accept[labels] * smoothstep(.04,.72,score)
-    guided = cv2.ximgproc.guidedFilter(sample,mask,5,80)
-    doc.sky = np.clip(.7*guided+.3*soften(mask,1.7),0,1)
+    # Colour is a tie breaker only inside the narrow uncertain boundary.
+    # The interior can be overcast, warm at sunset or dark at night.
+    score=np.maximum(blue,cloud)
+    edge=semantic_sky*(1-semantic_sky)
+    mask=np.clip(semantic_sky+edge*(score-.5)*1.15,0,1)
+    radius=max(2,round(max(h,w)*.004))
+    guided=cv2.ximgproc.guidedFilter(sample,mask,radius,36)
+    subject=resized(matte(doc),(w,h))
+    doc.sky=np.minimum(smoothstep(.045,.95,.77*guided+.23*mask),1-subject)
     return doc.sky
 
 
@@ -741,25 +745,30 @@ def scene(image, doc, p, protect,rows=None):
         delta+=cloth*rgb*(1-rgb/255)*(.009*p.get("clothLight",0))
         delta+=cloth*(rgb-y[:,:,None])*(.01*p.get("clothSat",0))
         delta+=cloth*np.array([.21,.025,-.185],np.float32)*p.get("clothTemp",0)
-    if p.get("bgEnhance") or p.get("bgCrease") or any(p.get(k) for k in BACKGROUND[:5]):
+    if any(p.get(k) for k in ("bgEnhance","bgCrease","bgMistake","bgDeband",*BACKGROUND[:5])):
         alpha=matte(doc)
         cover=field("background")
         other=rgb.copy()
         if p.get("blur"):
             other=resized(background_plate(base,alpha,p["blur"]*.00031),(w,h)).astype(np.float32)
+        if p.get("bgMistake"):
+            fixed=studio_background.remove_intrusions(other,cover[:,:,0])
+            other+=(fixed-other)*(.01*p["bgMistake"])
         if p.get("bgEnhance"):
             lum=cv2.cvtColor(other,cv2.COLOR_RGB2GRAY)
             structure=lum-soften(lum,max(1,max(w,h)*.007))
             other+=(.28*(other-lum[:,:,None])+.65*np.clip(structure,-20,20)[:,:,None])*(.01*p["bgEnhance"])
         if p.get("bgClean"):
-            filtered=cv2.medianBlur(other.astype(np.uint8),11)
-            other += (filtered-other) * (.009*p["bgClean"])
+            other += studio_background.clean(other,cover[:,:,0],p)
         if p.get("bgCrease"):
             coarse,fine=fabric_bands(y,cover[:,:,0])
             other+=(coarse*p.get("bgCoarse",100)+fine*p.get("bgDetail",100))[:,:,None]*(p["bgCrease"]*.0001)
         if p.get("bgSmooth"):
-            plate=resized(background_plate(base,alpha,.094),(w,h))
-            other += np.clip(plate-other,-65,65)*(.0093*p["bgSmooth"])
+            plate=resized(background_plate(np.uint8(np.clip(other+.5,0,255)),alpha,.094),(w,h))
+            strength=p["bgSmooth"]*p.get("bgBalanceStrength",100)*.0001
+            other += (np.clip(plate-other,-65,65)*.93+p.get("bgLevel",0)*.6)*strength
+        if p.get("bgDeband"):
+            other+=studio_background.deband(other)*(.01*p["bgDeband"])
         if p.get("bgSat"):
             luma=cv2.cvtColor(other,cv2.COLOR_RGB2GRAY)
             other+=(other-luma[:,:,None])*(p["bgSat"]*.01)
@@ -804,49 +813,8 @@ def gradient(c1,c2,count,shift=0):
     return (start+(end-start)*ramp[:,None,None]).astype(np.float32)
 
 
-def replacements(image, doc, p, faces=None):
-    """Apply skies and backdrops after global grading, so solid colors stay predictable."""
-    h,w=image.shape[:2]
-    if p.get("sky") and p.get("skyOpacity",85):
-        palettes={"blue":("#377bd7","#def0fc"),"sunset":("#7c74b6","#ffb16d"),"night":("#0d1836","#546599")}
-        position=p.get("skyPosition",0)
-        weights=aligned(sky_mask(doc),faces)
-        if p["sky"] in palettes:
-            sky=gradient(*palettes[p["sky"]],min(900,h),position*.0035)
-            sky=sky[np.minimum(len(sky)-1,np.rint(np.arange(len(sky))*1.72).astype(int))]
-        else:
-            sky,a=cover_asset(p["sky"],image.shape,position)
-            if a is not None:
-                weights=weights*resized(a,weights.shape[1::-1])/np.float32(255)
-        composite(image,sky,weights,p.get("skyOpacity",85)/100)
-    if not (p.get("backdrop") or p.get("backImage")) or not p.get("backOpacity",100):
-        return
-    alpha=aligned(matte(doc),faces)
-    if p.get("backEdge"):
-        # Positive moves the edge into the background, negative shrinks it towards the subject.
-        pixels=p["backEdge"]*min(alpha.shape)*.000096
-        n=max(1,round(abs(pixels)))
-        kernel=cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*n+1,2*n+1))
-        changed=(cv2.dilate if pixels>0 else cv2.erode)(alpha,kernel)
-        alpha=alpha+(changed-alpha)*min(1,abs(pixels))
-    coverage=1-np.clip((alpha-.014)*1.03,0,1)
-    if p.get("backImage"):
-        new,a=cover_asset(p["backImage"],image.shape)
-        if a is not None:
-            coverage*=resized(a,coverage.shape[1::-1])/np.float32(255)
-    else:
-        new=gradient(p["backdrop"],p.get("backdropB") or p["backdrop"],min(h,1800))
-    if p.get("backShadow"):
-        work=fit(image,1280)
-        gray=cv2.cvtColor(work,cv2.COLOR_RGB2GRAY).astype(np.float32)
-        valid=gray[resized(coverage,work.shape[1::-1])>.84]
-        reference=float(np.percentile(valid,84)) if len(valid) else 198.
-        shadow=1-np.clip(1-soften(gray,3.6)/max(reference,32),0,.75)*(.0085*p["backShadow"])
-        for start in range(0,h,192):
-            dest=image[start:start+192]
-            source=slice_at(new,image.shape,start,len(dest)).astype(np.float32)
-            source*=slice_at(shadow,image.shape,start,len(dest))[:,:,None]
-            part=slice_at(coverage,image.shape,start,len(dest))
-            brushes.blend(dest,source,part,p.get("backOpacity",100)/100)
-    else:
-        composite(image,new,coverage,p.get("backOpacity",100)/100)
+def replacements(image, doc, p, faces=None, source_alpha=None):
+    """Apply replacements after grading, before geometry and post production."""
+    if p.get("sky"):
+        sky_tools.apply(image,doc,p,faces)
+    return studio_background.apply(image,doc,p,faces,source_alpha)

@@ -166,6 +166,7 @@ def close():
         segmenter.close()
         detectors.cache_clear()
     net.cache_clear()
+    group_model.cache_clear()
 
 
 USE_GPU = os.environ.get("SNOW_CPU") != "1"
@@ -183,6 +184,50 @@ def net(name):
     if USE_GPU and "DmlExecutionProvider" in ort.get_available_providers():
         providers.insert(0, "DmlExecutionProvider")
     return ort.InferenceSession(str(MODELS / name), sess_options=config, providers=providers)
+
+
+@lru_cache(maxsize=1)
+def group_model():
+    """Keep this small CPU classifier separate from the two skin model slots."""
+    import onnxruntime as ort
+    return ort.InferenceSession(str(MODELS / "groups.onnx"), sess_options=model_options(),
+                                providers=["CPUExecutionProvider"])
+
+
+def group_suggestion(face):
+    """Suggest a retouch group locally. Do not retain scores, age or embeddings."""
+    if hasattr(face, "_group_hint"):
+        return face._group_hint
+    face._group_hint = ""
+    if face.width < 44 or not (MODELS / "groups.onnx").is_file():
+        return ""
+    pts = face.points
+    cx, cy = (pts.min(axis=0) + pts.max(axis=0)) * .5
+    side = float(np.ptp(pts, axis=0).max())
+    dx, dy = pts[263] - pts[33]
+    if np.hypot(dx, dy) < .31 * side:
+        return ""
+    angle = float(np.degrees(np.arctan2(dy, dx)))
+    samples = []
+    try:
+        model = group_model()
+        for width in (1.12, 1.28):
+            transform = cv2.getRotationMatrix2D((float(cx), float(cy)), angle, 62 / (side * width))
+            transform[:, 2] += [30.5-cx, 30.5-cy]
+            crop = cv2.warpAffine(face.frame, transform, (62, 62), borderMode=cv2.BORDER_REFLECT_101)
+            group, band = model.run(["group", "band"], {"n0": cv2.dnn.blobFromImage(crop, swapRB=True)})
+            samples.append((float(group.flat[0]), float(band.flat[0])*100))
+    except Exception:
+        # This optional classifier must not block editing if unavailable.
+        return ""
+    scores, ages = np.array(samples).T
+    if not np.isfinite(samples).all() or np.ptp(ages) > 13:
+        return ""
+    if ages.max() <= 13:
+        face._group_hint = "儿童"
+    elif ages.min() >= 16 and (scores.min() >= .76 or scores.max() <= .24):
+        face._group_hint = ("长辈" if ages.min() >= 55 else "") + ("女" if scores.mean() > .5 else "男")
+    return face._group_hint
 
 
 def neural_layers(frame):

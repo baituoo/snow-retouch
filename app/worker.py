@@ -45,6 +45,14 @@ def document(path, modified):
 def handle(message):
     global catalog
     op = message["op"]
+    if op == "imageAIPlan":
+        import image_ai
+        if set(message)-{"id","op","task","prompt"}:
+            raise ValueError("草稿只接受任务和编辑说明")
+        return image_ai.plan(message["task"],message.get("prompt"))
+    if op == "skyTiles":
+        import sky_tools
+        return sky_tools.tiles(message["keys"])
     if op == "library":
         if catalog is None:
             profile = os.environ.get("SNOW_PROFILE") or Path(os.environ.get("LOCALAPPDATA",".")) / "SnowRetouch"
@@ -163,12 +171,18 @@ def handle(message):
         image, _, _ = doc.render({**message["params"],"layers":[]},edge=840,before=False)
         return {"data":color.stats(image),"thumb":preview_url(image,104),"name":path.name}
     params = message["params"]
+    if op == "shapeMotion":
+        import shape_motion
+        return shape_motion.prepare(doc, params, message["low"], message["high"],
+                                    min(2048, max(320, int(message["edge"]))))
     if op == "proof":
-        if message.get("groupPreview"):
-            image, _, _ = doc.render(params, edge=1600, before=False)
-            return preview_url(image, quality=95)
         compare=message.get("compare")
-        image, _, _ = doc.render(params, edge=720 if compare else 540, before=False)
+        group=message.get("groupPreview")
+        image, _, alpha = doc.render(params, edge=1600 if group else 720 if compare else 540, before=False)
+        if alpha is not None:
+            import studio_background
+            image=studio_background.checker(image,alpha)
+        if group:return preview_url(image, quality=95)
         return preview_url(image, 640 if compare else 360, 93 if compare else 90)
     if op == "preview":
         result = doc.preview(params, min(2048, max(320, int(message["edge"]))),

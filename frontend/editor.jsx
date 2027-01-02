@@ -12,12 +12,14 @@ import {Home,WindowControls,features} from "./Home"
 import {Gallery,Filmstrip} from "./Gallery"
 import {useSelection,rankSimilar} from "./selection"
 import {Stage,useProof} from "./Stage"
+import {useCrop} from "./useCrop"
 import {Panel,Presets,rail} from "./Panels"
 import {useLocalMasks} from "./useLocalMasks"
 import {Modals} from "./Modals"
 import {useShortcuts} from "./shortcuts"
 import {importBook,exportBook} from "./presetFiles"
 import {templateFromCurrent} from "./presetLogic"
+import {portraitTarget,portraitSuggestions,scopedFacePatch,matchTransferredGroups} from "./portraitScope"
 import {pasteEffects,transferParams} from "./transferLogic"
 import "./style.css"
 import "./home.css"
@@ -28,6 +30,8 @@ import "./views.css"
 import "./portrait.css"
 import "./snap.css"
 import "./local.css"
+import "./imagePanel.css"
+import "./crop.css"
 
 function useNarrow(width){
   const [query]=useState(()=>matchMedia("(max-width: "+width+"px)"))
@@ -73,9 +77,11 @@ function App(){
   const [overlayShelf,showShelf]=useState(false)
   const [drawer,setDrawer]=useState(false)
   const narrow=useNarrow(930),compact=useNarrow(719),overlaid=useNarrow(609)
-  const shelf=narrow||tab==="local"?overlayShelf:savedShelf
+  const cropping=page==="refine"&&tab==="crop"
+  const shelf=!cropping&&(narrow||tab==="local"?overlayShelf:savedShelf)
   useEffect(()=>{showShelf(false);setDrawer(false)},[narrow,compact,page])
   const [showLabels,setLabels]=useState(()=>readSaved("snow.labels",false))
+  const [railLabels,setRailLabels]=useState(()=>readSaved("snow.rail-labels",true))
   const [watch,setWatch]=useState(null)
   const [quality,setQuality]=useState(null)
   const [proofs,setProofs]=useState({})
@@ -88,6 +94,7 @@ function App(){
   const [mask,setMask]=useState(null)
   const [face,setFace]=useState(-1)
   const [scope,setScope]=useState("所有人")
+  const [autoScope,setAutoScope]=useState(true)
   const [high,setHigh]=useState(false)
   const [tool,setTool]=useState("pan")
   const [brush,setBrush]=useState(32)
@@ -105,12 +112,28 @@ function App(){
   const layerClipboard=useRef(null)
   const cancelRank=useRef(false)
   const prevModule=useRef("portrait")
+  const beforeCrop=useRef("portrait")
   const currentMenu=useRef()
   const stageRef=useRef(null)
+  const shapePreview=useRef(null)
   const argsLoaded=useRef(false)
-  const sourceRow=page!=="home"&&!item?.offline?item:null
+  const crop=useCrop(item,cropping,edit)
+  // Render the whole retouched photo once. Draft frame changes are local
+  // and never replace the image under the pointer.
+  const sourceRow=page==="home"||item?.offline?null:crop?{...item,params:crop.base}:item
   const live=page==="creative"&&tab==="creative"&&view==="single"&&!mask
-  const photo=useProof(sourceRow,mask,face,high,groups.slice(0,5).includes(scope)?scope:null,page!=="gallery"||mode==="single",live)
+  const photo=useProof(sourceRow,mask,face,high,groups.slice(0,5).includes(scope)?scope:null,page!=="gallery"||mode==="single",live,shapePreview)
+  const hints=portraitSuggestions(photo.analysis?.faces,item?.params.faceGroups)
+  useEffect(()=>{
+    if(!photo.analysis||page!=="refine")return
+    if(!autoScope){
+      // Undoing a reassignment may remove the manually selected group.
+      if(!groups.slice(0,5).includes(scope)||Object.values(hints).includes(scope))return
+      setAutoScope(true)
+    }
+    const [name,index]=portraitTarget(photo.analysis.faces,item?.params.faceGroups)
+    setScope(name);setFace(index)
+  },[autoScope,scope,photo.analysis,item?.params.faceGroups,page,tab,resetVersion.all,item?.id])
   const device=photo.device||config?.device
   const run=useCallback(async fn=>{try{return await fn()}catch(e){notify(e.message||String(e))}},[notify])
   const close=()=>open(null)
@@ -118,9 +141,10 @@ function App(){
   const zoom=type=>setZoomKey({type})
   const resetView=()=>{
     setTool("pan");setMask(null);setHeld(false);setOriginal(false);setClone(null);setGuides([])
-    setFace(-1);setScope("所有人");setColorZone("all");setActiveLayer(0);setMenu(null);setMoveLayer(true)
+    setFace(-1);setScope("所有人");setAutoScope(true);setColorZone("all");setActiveLayer(0);setMenu(null);setMoveLayer(true)
   }
   function navigate(next){
+    if(crop&&next!==page){crop.commit();changeTab(beforeCrop.current)}
     resetView();setFocus(false)
     if(next==="home"){
       if(lib.busy.current||quality)return notify("请先完成或停止当前任务")
@@ -170,27 +194,39 @@ function App(){
     lib.edit(value,group,label||LABELS[key]||LABELS[Object.keys(value)[0]]||"调整参数",reference)
     setOriginal(false)
   }
-  function faceEdit(changes,key,label){
-    edit(withFace(item?.params||{},face,scope,changes),key?scope+"-"+face+"-"+key:null,label||LABELS[key]||"人像美化")
+  function faceEdit(changes,key,label,common={}){
+    edit({...scopedFacePatch(item?.params||{},face,scope,changes,hints),...common},key?scope+"-"+face+"-"+key:null,label||LABELS[key]||"人像美化")
   }
   function setFaceScope(name,index=-1) {
-    setScope(name);setFace(index);setMask(null)
+    setAutoScope(false);setScope(name);setFace(index);setMask(null)
   }
   function chooseScope(name){
     const people=photo.analysis?.faces||[]
     if(name!=="所有人"&&!people.length){notify("当前未识别到人脸");return}
     if(name==="单人")return setFaceScope(name,Math.max(0,Math.min(face,people.length-1)))
-    if(name!=="所有人"&&!people.some((_,i)=>item.params.faceGroups?.[i]===name)){
+    if(name!=="所有人"&&!people.some((_,i)=>hints[i]===name)){
       if(people.length===1)edit({faceGroups:{0:name}},null,"人物分组")
       else {open({assign:name});return}
     }
     setFaceScope(name)
   }
+  function finishCrop(apply){
+    if(apply)crop?.commit()
+    changeTab(beforeCrop.current);setJump(null);setTool("pan")
+    setOriginal(false);setHeld(false);setFocus(false)
+    if(compact)setDrawer(false)
+  }
   function panel(name,section,zone="all"){
     if(name==="link"){open("link");return}
+    if(name==="crop"&&!cropping){
+      if(!item||item.offline)return notify("请先选择可用的照片")
+      beforeCrop.current=["creative","crop","manual"].includes(tab)?"portrait":tab
+      setHeld(false);showShelf(false)
+    }
+    if(crop&&name!=="crop")crop.commit()
     if(compact){setDrawer(true);showShelf(false)}
     if(name==="local"||tab==="local")showShelf(false)
-    if(name!=="manual"&&name!=="history")prevModule.current=name
+    if(name!=="manual"&&name!=="history"&&name!=="crop")prevModule.current=name
     if(page!=="refine"&&name!=="creative")route("refine")
     if(name==="creative")route("creative")
     setTool("pan");setMask(null);setOriginal(false)
@@ -199,11 +235,12 @@ function App(){
   }
   function chooseTool(name) {
     if(name==="pan"){setTool(name);if(tab==="manual")changeTab(prevModule.current);return}
+    if(crop)crop.commit()
     if(page==="gallery")route("refine")
     if(name==="pickWhite"){setColorZone("all");changeTab("color");setJump({section:"白平衡"})}
     setView("single");setOriginal(false);setMask(null)
     if(!["pickWhite","colorPick","hslPick","paint","erase","linear","radial","pointColor","petEye","petHair","petGlint","free","quick","smart"].includes(name)){
-      if(tab!=="manual")prevModule.current=tab
+      if(tab!=="manual"&&!crop)prevModule.current=tab
       changeTab("manual")
     }
     if(name==="liquify")setBrush(110)
@@ -213,7 +250,7 @@ function App(){
   function auto(row=item){
     if(!row||row.offline)return
     lib.edit(p=>syncParams(config.defaults,p,["人像精修","光影与色彩"]),null,"一键精修",null)
-    setFaceScope("所有人");setMask(null);setOriginal(false);notify("已应用自然精修")
+    setAutoScope(true);setMask(null);setOriginal(false);notify("已应用自然精修")
   }
   function reset(kind="all"){
     if(!item||item.offline)return
@@ -238,10 +275,14 @@ function App(){
     if(row.offline){open({offline:row});return}
     if(name==="creative"){navigate("creative");return}
     route("refine")
+    if(name==="image"&&section?.startsWith("task-")){
+      panel("image")
+      open({imageTask:section.slice(5)})
+      return
+    }
     if(["pointer","heal","liquify"].includes(name)){chooseTool(name);return}
     panel(name,section)
     if(section==="fill"||section==="smooth")lib.edit({[section]:section==="fill"?46:52},null,f[0])
-    if(section==="backdrop")lib.edit({backdrop:"#438bd2",backImage:null,backName:null,backThumb:null,backdropB:null},null,f[0])
     if(section==="auto")auto(row)
   }
   function runFeature(f){
@@ -270,7 +311,7 @@ function App(){
   function paste(){
     if(!source)return notify("请先复制效果")
     if(!sel.targets.length)return
-    lib.amend(sel.targets,r=>editedRow(r,pasteEffects(source.params,r.params),null),"粘贴效果")
+    lib.amend(sel.targets,r=>editedRow(r,matchTransferredGroups(pasteEffects(source.params,r.params)),null),"粘贴效果")
     notify("已应用到 "+sel.targets.length+" 张照片")
   }
   function sync(targets,fields,rebased,estimated=0,plan) {
@@ -285,10 +326,14 @@ function App(){
       }
     }
     const title=plan?.local&&fields.length===1?(plan.mode==="append"?"叠加":"替换")+"局部蒙版":"同步效果"
-    lib.amend(targets.map(t=>t.id),r=>editedRow(r,transferParams(rebased?.get(r.id)??item.params,r.params,fields,plan),null),title)
+    lib.amend(targets.map(t=>t.id),r=>{
+      const transferred=transferParams(rebased?.get(r.id)??item.params,r.params,fields,plan)
+      return editedRow(r,fields.includes(TRANSFER[0])?matchTransferredGroups(transferred):transferred,null)
+    },title)
     close();notify("已同步到 "+targets.length+" 张照片"+(rebased?" · 原片缓存 "+(targets.length-estimated)+" 张，估算 "+estimated+" 张":""))
   }
   function travel(direction,global=false,until=null) {
+    if(crop)return crop.travel(direction)
     lib.travel(direction,global,until)
     setMask(null);setOriginal(false);setTool("pan")
   }
@@ -308,7 +353,8 @@ function App(){
   }
   function savePreset(name,fields=TRANSFER,asFace=false,adaptive=false,plan){
     if(!item)return
-    const p={name,id:uid(),fields,...(adaptive?{adaptive:true}:{}),params:templateFromCurrent(item.params,fields,asFace,scope,face,plan),preview:proofs[item.id]?.src||item.thumb}
+    const source=asFace&&item.params.matchFaceGroups?{...item.params,faceGroups:{...hints,...item.params.faceGroups}}:item.params
+    const p={name,id:uid(),fields,...(adaptive?{adaptive:true}:{}),params:templateFromCurrent(source,fields,asFace,scope,face,plan),preview:proofs[item.id]?.src||item.thumb}
     if(persistPresets([p,...presets])){close();notify("已保存「"+name+"」")}
   }
   function deletePreset(i){
@@ -367,12 +413,14 @@ function App(){
   }
   function exportDialog(){
     if(!item)return notify("请先选择照片")
+    if(crop)finishCrop(true)
     if(item.offline&&sel.targets.length===1)return open({offline:item})
     open("export")
   }
   async function closeApp(){
     if(dialog==="export")return
     if(lib.busy.current||quality)return notify("请先停止导入或挑图")
+    if(crop?.dirty)finishCrop(true)
     open("exit")
   }
   function setPrefs(key,value){
@@ -381,7 +429,7 @@ function App(){
       if(value)setDrawer(false)
       return
     }
-    ;({shelf:setShelf,labels:setLabels,"import-auto":setAutoImport,recursive:setRecursive})[key](value)
+    ;({shelf:setShelf,labels:setLabels,"rail-labels":setRailLabels,"import-auto":setAutoImport,recursive:setRecursive})[key](value)
     store("snow."+key,value)
   }
 
@@ -445,11 +493,11 @@ function App(){
     if(files.length)run(async()=>importPaths(await call("drop",{},files)))
     else notify("请从文件资源管理器拖入照片或文件夹")
   }
-  const ctx={lib,sel,page,doc,item,tab,config,photo,device,dialog,open,close,openProject,projectName,enter,pick,
+  const ctx={lib,sel,page,doc,item,tab,crop,finishCrop,config,photo,device,shapePreview,dialog,open,close,openProject,projectName,enter,pick,
     activate,runFeature,navigate,notify,run,auto,reset,resetVersion,travel,copy,paste,sync,remove,source,menu,setMenu,context,lensCorrection,
     toggleCompare,view,chooseView,viewReference,setViewReference,original,setOriginal,held,setHeld,zoom,zoomKey,guides,setGuides,
     tool,chooseTool,brush,setBrush,strength,setStrength,clone,setClone,mask,showMask,
-    face,scope,setFaceScope,chooseScope,faceEdit,edit,panel,colorZone,jump,setJump,focus,setFocus,showLabels,loadProofs,
+    face,scope,hints,autoScope,setAutoScope,setFaceScope,chooseScope,faceEdit,edit,panel,colorZone,jump,setJump,focus,setFocus,showLabels,railLabels,loadProofs,
     shelf,setPrefs,compact,overlaid,drawer,setDrawer,presets,savePreset,deletePreset,reference,chooseAsset,setHigh,
     importPresets:files=>importBook(files,presets,persistPresets,notify),exportPresets:()=>run(()=>exportBook(presets,notify)),
     mode,setMode,watch,setWatch,autoImport,recursive,closeApp,exportDialog,activeLayer,setActiveLayer,moveLayer,setMoveLayer,layerClipboard}
@@ -462,14 +510,14 @@ function App(){
     ctx.setStrength=flow=>ctx.local.configure(prev=>({...prev,flow}))
   }
   useShortcuts(ctx)
-  const renderStage=()=> <Stage {...ctx} stageRef={stageRef} original={original||held} panKey={held} importPhotos={()=>pick("pick",false)}
+  const renderStage=()=> <Stage {...ctx} stageRef={stageRef} view={cropping?"single":view} original={cropping?false:original||held} panKey={held} importPhotos={()=>pick("pick",false)}
     setHighRes={setHigh} resetKey={zoomKey} setTool={chooseTool} relink={()=>run(()=>lib.relink(item))}/>
   const renderPresets=()=> <Presets {...ctx}/>
   const disabled=!item||!!item.offline
   return <div className="desktop" onDragOver={e=>{e.preventDefault();if(!dialog)setDrag(true)}}
     onDragLeave={e=>{if(!e.relatedTarget)setDrag(false)}} onDrop={drop}>
     {!config?<div className="startup"><img src="./snow.ico" alt=""/>{lib.startup}{!lib.startup.startsWith("正在")&&<Button className="outline" onClick={lib.init}>重试</Button>}</div>
-      :page==="home"?<Home {...ctx} library={lib} tab={homeTab} setTab={setTab}/>:<div className={"studio "+(focus?"focus ":"")+(showLabels?"with-labels":"")}>
+      :page==="home"?<Home {...ctx} library={lib} tab={homeTab} setTab={setTab}/>:<div className={"studio "+(cropping?"cropping ":"")+(focus?"focus ":"")+(showLabels?"with-labels ":"")+(railLabels?"rail-labels":"")}>
       <header className="titlebar row">
         <div className="button-group row">
           <Button icon={House} className="icon" title="主页 · Ctrl + Shift + 0" onClick={()=>navigate("home")}/>
@@ -485,8 +533,8 @@ function App(){
         </div>
         <div className="top-actions row">
           <div className="button-group row">
-            <Button className="icon" title="撤销 · Ctrl + Z" icon={ArrowUUpLeft} disabled={!lib.history.undo.length||!!lib.loading} onClick={()=>travel("undo")}/>
-            <Button className="icon" title="重做 · Ctrl + Shift + Z" icon={ArrowUUpRight} disabled={!lib.history.redo.length||!!lib.loading} onClick={()=>travel("redo")}/>
+            <Button className="icon" title="撤销 · Ctrl + Z" icon={ArrowUUpLeft} disabled={(crop?!crop.canUndo:!lib.history.undo.length)||!!lib.loading} onClick={()=>travel("undo")}/>
+            <Button className="icon" title="重做 · Ctrl + Shift + Z" icon={ArrowUUpRight} disabled={(crop?!crop.canRedo:!lib.history.redo.length)||!!lib.loading} onClick={()=>travel("redo")}/>
             <Button className="icon optional" title="导出列表 · Ctrl + S" icon={FileArrowDown} onClick={()=>open("tasks")}/>
             <Button className="icon optional" title="帮助与偏好设置" icon={Keyboard} onClick={()=>open("help")}/>
           </div>

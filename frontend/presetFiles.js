@@ -1,4 +1,5 @@
-import {GROUPS,TRANSFER,PRESET_FIELDS,PERSON,groups,LOOKS,portraitRows,colorRows,clothRows,sceneRows,postRows,postFineKeys,perspectiveRows,zoneKeys} from "./parameters"
+import {GROUPS,TRANSFER,PRESET_FIELDS,PERSON,groups,LOOKS,portraitRows,colorRows,clothRows,sceneRows,backRows,skyRows,postRows,postFineKeys,perspectiveRows,zoneKeys} from "./parameters"
+import {blendModes,builtInSky,shadows} from "./imageSchema"
 import {uid} from "./library"
 import {call} from "./bridge"
 import {filmNames,aiSource,cameraNames} from "./presetLogic"
@@ -8,7 +9,7 @@ import {zoneMeta,userMasks,numericReference} from "./selectionIO"
 
 const allowed=new Set(PRESET_FIELDS.flatMap(group=>GROUPS[group]))
 const bounds=Object.fromEntries([...portraitRows.flatMap(g=>g[1]),...colorRows.flatMap(g=>g[1]),...clothRows,...sceneRows,...postRows,...perspectiveRows,
-  ["auto"],["awb"],["autoExposure"],["strength"],["match"],["wbType",null,0,8],["lens",null,-100],["backEdge",null,-100],["backShadow"],["backOpacity"],["skyOpacity"],["skyPosition",null,-100],
+  ["auto"],["awb"],["autoExposure"],["strength"],["match"],["wbType",null,0,8],["lens",null,-100],...backRows,...skyRows,["skyTurn",null,0,3],
   ["aiLook",null,1,999],["cameraLook",null,1,Math.max(14,...Object.keys(cameraNames).map(Number))],["aiAmount",null,0,200],["cameraAmount",null,0,200]
 ].map(([k,,lo=0,hi=100])=>[k,[lo,hi]]))
 const numeric=n=>typeof n==="number"&&Number.isFinite(n)
@@ -115,7 +116,12 @@ export function sanitize(input,profile=false,zone=false){
     if(stringColors.has(k)&&typeof v==="string"&&/^#[0-9a-f]{6}$/i.test(v))result[k]=v
     if(k==="style"&&typeof v==="string"&&(Object.hasOwn(LOOKS,v)||filmNames.has(v)||["none","cube"].includes(v)))result.style=v
     if(k==="cube"&&typeof v==="string"&&/^[a-zA-Z0-9+/]+$/.test(v)&&v.length===143748)result.cube=v
-    if(k==="sky"&&["blue","night","sunset"].includes(v))result.sky=v
+    if(k==="sky"&&builtInSky.has(v))result.sky=v
+    if(["backTransparent","backRetain","skyMirror","skyFlip"].includes(k)&&typeof v==="boolean")result[k]=v
+    if(k==="backKeep"&&["all","person"].includes(v))result[k]=v
+    if(k==="backFill"&&["cover","stretch"].includes(v))result[k]=v
+    if(["backBlend","retainBlend","shadowBlend"].includes(k)&&blendModes.some(([id])=>v===id))result[k]=v
+    if(k==="shadowType"&&shadows.some(([id])=>id&&v===id))result[k]=v
     if(k==="awb"&&typeof v==="boolean")result.awb=v
     if(k==="wbSample"&&triplet(v,0,255))result.wbSample=v
     if(k==="hsl"&&truthyRecord(v)&&Object.values(v).every(r=>triplet(r)))result.hsl=v
@@ -129,6 +135,8 @@ export function sanitize(input,profile=false,zone=false){
     }
   }
   if(result.style==="cube"&&!result.cube)delete result.style
+  if(result.backTransparent)delete result.backdrop
+  if(!result.backdrop)delete result.backdropB
   return result
 }
 
